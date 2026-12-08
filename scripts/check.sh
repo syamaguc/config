@@ -1,186 +1,127 @@
 #!/usr/bin/env bash
-
+# ENGINE: generic check runner. Edit scripts/checks/arch.sh for app checks.
+# Exit 0: all checks passed. Exit 1: a check failed. Exit 2: invalid usage.
 set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+platform=${1:-}
+[[ $platform == arch && $# -gt 1 ]] || {
+    echo 'Usage: make check [PROFILE=auto|default|thinkpad] (Arch only)' >&2
+    exit 2
+}
+shift
+MISE_BIN=${MISE_BIN:-$HOME/.local/bin/mise}
+PASSED=0 FAILED=0
+GREEN='' RED='' RESET=''
+if [[ -t 1 && -z ${NO_COLOR+x} ]]; then
+    GREEN=$'\033[32m' RED=$'\033[31m' RESET=$'\033[0m'
+fi
 
-FAILED=0
-PASSED=0
-
-GREEN='\033[32m'
-RED='\033[31m'
-RESET='\033[0m'
+section() { printf '\n=== %s ===\n\n' "$1"; }
 
 check() {
-  local name="$1"
-  shift
-
-  local output
-
-  if output=$("$@" 2>&1); then
-    printf "${GREEN}[PASS]${RESET} %s\n" "$name"
-    ((PASSED += 1))
-  else
-    printf "${RED}[FAIL]${RESET} %s\n" "$name"
-    printf '%s\n' "$output"
-    ((FAILED += 1))
-  fi
-}
-
-check_link() {
-  local target="$1"
-  local source="$2"
-
-  [[ -e "$target" ]] &&
-    [[ "$(realpath "$target")" == "$(realpath "$source")" ]]
+    local name=$1 output
+    shift
+    if output=$("$@" 2>&1); then
+        printf '%s[PASS]%s %s\n' "$GREEN" "$RESET" "$name"
+        ((PASSED += 1))
+    else
+        printf '%s[FAIL]%s %s\n' "$RED" "$RESET" "$name"
+        [[ -z $output ]] || printf '%s\n' "$output"
+        ((FAILED += 1))
+    fi
 }
 
 check_font() {
-  fc-list : family | grep -F "$1" >/dev/null
+    fc-list : family | grep -F -- "$1" >/dev/null
 }
 
-check "Hack Nerd Font" \
-  check_font "Hack Nerd Font"
+check_packages() {
+    local manifest raw pkg
+    local -a packages
+    manifest=$(package_manifest "$platform") || return 1
+    raw=$(read_package_list "$manifest") || return 1
+    [[ -n $raw ]] || { echo "Empty package manifest: $manifest"; return 1; }
+    mapfile -t packages <<< "$raw"
+    local failed=0
+    for pkg in "${packages[@]}"; do
+        if ! pacman -Q -- "$pkg" >/dev/null 2>&1; then
+            printf 'Missing package: %s\n' "$pkg"
+            failed=1
+        fi
+    done
+    return "$failed"
+}
 
-check "JetBrainsMono Nerd Font" \
-  check_font "JetBrainsMono Nerd Font"
-
-check "Noto Sans CJK JP" \
-  check_font "Noto Sans CJK JP"
-
-for service in autotiling ssh-agent; do
-  check "$service service" check_link \
-    "$HOME/.config/systemd/user/$service.service" \
-    "$ROOT/systemd/.config/systemd/user/$service.service"
-done
-
-echo
-echo "=== Required Commands ==="
-echo
-COMMANDS=(
-  # Core
-  git
-  zsh
-  stow
-  curl
-  jq
-
-  # Development
-  nvim
-  tmux
-  fzf
-  rg
-  fd
-  bat
-
-  # Desktop
-  alacritty
-  i3
-  i3-msg
-  polybar
-  picom
-  conky
-  dunst
-  dunstctl
-  rofi
-  feh
-
-  # Desktop utilities
-  notify-send
-  nm-applet
-  fcitx5
-  scrot
-  i3lock
-  xss-lock
-  xclip
-  xset
-  xrdb
-  xmodmap
-  xrandr
-  xprop
-  autorandr
-  pavucontrol
-
-  # System maintenance
-  checkupdates
-  paccache
-  pacdiff
+# Use Stow itself to generate the expected file links in a temporary HOME.
+# This respects Stow ignore rules without reimplementing them in Bash.
+# Compare resolved paths so directory-folded and individual links both work.
+check_stow_links() (
+    local tmp expected link relative actual want count=0 failed=0
+    tmp=$(mktemp -d) || return 1
+    trap 'rm -rf -- "$tmp"' EXIT
+    expected="$tmp/target"
+    mkdir "$expected" || return 1
+    stow --dir="$ROOT" --target="$expected" --no-folding "$@" || return 1
+    find "$expected" -type l -print0 > "$tmp/links" || return 1
+    while IFS= read -r -d '' link; do
+        relative=${link#"$expected"/}
+        ((count += 1))
+        if ! want=$(realpath -e -- "$link") ||
+           ! actual=$(realpath -e -- "$HOME/$relative") ||
+           [[ "$actual" != "$want" ]]; then
+            printf 'Missing or incorrect link: ~/%s\n' "$relative"
+            failed=1
+        fi
+    done < "$tmp/links"
+    if ((count == 0)); then
+        echo 'No Stow links generated; check the package selection.'
+        return 1
+    fi
+    return "$failed"
 )
 
-for cmd in "${COMMANDS[@]}"; do
-  check "$cmd" command -v "$cmd"
+check_shell_files() {
+    local file
+    local paths
+    # Tracked and new non-ignored files, not ignored plugin/cache directories.
+    paths=$(mktemp) || { check 'Create file list' false; return; }
+    if ! git -C "$ROOT" ls-files -z --cached --others --exclude-standard -- bin scripts zsh > "$paths"; then
+        rm -f -- "$paths"
+        check 'List repository shell files' false
+        return
+    fi
+    while IFS= read -r -d '' file; do
+        case "$file" in
+            *.sh) check "Bash: $file" bash -n "$ROOT/$file" ;;
+            *.zsh|*/.zshrc|*/.zshenv|*/.zprofile)
+                check "Zsh: $file" zsh -n "$ROOT/$file" ;;
+        esac
+    done < "$paths"
+    rm -f -- "$paths"
+}
+
+source "$ROOT/scripts/checks/$platform.sh" || exit 2
+
+section 'Installed packages'
+check 'All packages from manifest' check_packages
+
+section 'Required commands'
+for cmd in "${REQUIRED_COMMANDS[@]}"; do
+    check "$cmd" command -v "$cmd"
 done
 
-echo
-echo "=== Symbolic Links ==="
-echo
-
-for app in i3 polybar picom conky dunst rofi nvim alacritty; do
-  check "$app config" \
-    check_link \
-    "$HOME/.config/$app" \
-    "$ROOT/$app/.config/$app"
+section 'Fonts'
+for font in "${REQUIRED_FONTS[@]}"; do
+    check "$font" check_font "$font"
 done
 
-check "zshenv" check_link \
-  "$HOME/.zshenv" \
-  "$ROOT/zsh/.zshenv"
+section 'Stow links'
+check 'All selected Stow packages' check_stow_links "$@"
 
-check "gitconfig" check_link \
-  "$HOME/.gitconfig" \
-  "$ROOT/git/.gitconfig"
+section 'Shell syntax'
+check_shell_files
+run_platform_checks
 
-check "tmux config" check_link \
-  "$HOME/.tmux.conf" \
-  "$ROOT/tmux/.tmux.conf"
-
-echo
-echo "=== Configuration Syntax ==="
-echo
-
-check "i3 configuration" \
-  i3 -C -c "$HOME/.config/i3/config"
-
-check "zsh configuration" \
-  zsh -n "$HOME/.config/zsh/.zshrc"
-
-check "zshenv configuration" \
-  zsh -n "$HOME/.zshenv"
-
-while IFS= read -r -d '' file; do
-  check "Shell: ${file#"$ROOT"/}" bash -n "$file"
-done < <(
-  find "$ROOT/bin" "$ROOT/scripts" \
-    -type f -name '*.sh' -print0
-)
-
-echo
-echo "=== Runtime Dependencies ==="
-echo
-
-check "Python i3ipc" \
-  /usr/bin/python3 -c "import i3ipc"
-
-check "Neovim" nvim --version
-check "Polybar" polybar --version
-check "Alacritty" alacritty --version
-
-check "mise" "$HOME/.local/bin/mise" --version
-
-check "mise Python" \
-  "$HOME/.local/bin/mise" exec -- python --version
-
-check "mise Node.js" \
-  "$HOME/.local/bin/mise" exec -- node --version
-
-echo
-echo "================================"
-printf "Passed: %d\n" "$PASSED"
-printf "Failed: %d\n" "$FAILED"
-echo "================================"
-
-if ((FAILED > 0)); then
-  exit 1
-fi
-
-exit 0
+printf '\n================================\nPassed: %d\nFailed: %d\n================================\n' "$PASSED" "$FAILED"
+((FAILED == 0))

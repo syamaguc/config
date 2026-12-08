@@ -1,57 +1,50 @@
-alacritty
-alsa-utils
-autorandr
+# EDIT HERE: one official Arch package per line.
+# Blank lines and # comments (including inline comments) are supported.
+# make install and make check read this same manifest.
+
+# Base / administration
 base-devel
+curl
+git
+inetutils
+pacman-contrib
+reflector
+stow
+tree
+unzip
+wget
+
+# Development / shell
 bat
 bc
-conky
-curl
-dunst
-fcitx5
-fcitx5-config-qt
-fcitx5-gtk
-fcitx5-qt
-fcitx5-skk
 fd
+fzf
+git-lfs
+jq
+neovim
+python
+ripgrep
+tmux
+vim
+zsh
+
+# X11 / desktop
+alacritty
+autorandr
+conky
+dunst
 feh
 firefox
-fzf
-git
-git-lfs
 i3-wm
 i3lock
 imagemagick
-inetutils
-jq
 libnotify
-network-manager-applet
-networkmanager
-neovim
-noto-fonts
-noto-fonts-cjk
-noto-fonts-emoji
-pacman-contrib
-pavucontrol
 picom
 polybar
-pulseaudio
-pulseaudio-alsa
-python
 python-i3ipc
 ranger
-reflector
-ripgrep
 rofi
 scrot
-skk-jisyo
-stow
-tmux
-tree
-ttf-hack-nerd
-ttf-jetbrains-mono-nerd
-unzip
-vim
-wget
 xclip
 xorg-server
 xorg-xauth
@@ -62,4 +55,35 @@ xorg-xrandr
 xorg-xrdb
 xorg-xset
 xss-lock
-zsh
+
+# Network
+networkmanager
+network-manager-applet
+
+# Audio (existing PulseAudio stack)
+alsa-utils
+pavucontrol
+pulseaudio
+pulseaudio-alsa
+
+# Japanese input
+fcitx5
+fcitx5-config-qt
+fcitx5-gtk
+fcitx5-qt
+fcitx5-skk
+skk-jisyo
+
+# Fonts
+noto-fonts
+noto-fonts-cjk
+noto-fonts-emoji
+ttf-hack-nerd
+ttf-jetbrains-mono-nerd
+
+# Optional additions: remove # to include in install and check.
+# btop
+# zoxide
+# eza
+# shellcheck
+# shfmt
