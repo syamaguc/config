@@ -17,7 +17,6 @@ wget
 # Development / shell
 bat
 bc
-fd
 fzf
 git-lfs
 jq
@@ -30,7 +29,6 @@ zsh
 
 # X11 / desktop
 alacritty
-autorandr
 conky
 dunst
 feh
