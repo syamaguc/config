@@ -1,29 +1,23 @@
-# Don't Randomly Turn off
-xset s off
-xset -dpms
-xset s noblank
+# X11 only
+[ -n "${DISPLAY:-}" ] || return 0
 
-# Speedy keys
-xset r rate 210 40
+# Keyboard
+xset r rate 400 30
 
-# Environment variables set everywhere
-export EDITOR="nvim"
-export TERMINAL="alacritty"
-export BROWSER="firefox"
+# Screen saver / power saving
+xset s 600 600
+xset +dpms
+xset dpms 900 1200 1800
 
-# XDG Paths
-export XDG_CONFIG_HOME=$HOME/.config
-export XDG_CACHE_HOME=$HOME/.cache
-export XDG_DATA_HOME=$HOME/.local/share
+# Xresources
+[ -f "$HOME/.Xresources" ] &&
+  xrdb -merge "$HOME/.Xresources"
 
-# load Xresources
-xrdb ~/.Xresources
+# Keyboard remapping
+[ -f "$HOME/.Xmodmap" ] &&
+  xmodmap "$HOME/.Xmodmap"
 
-# zsh config dir
-export ZDOTDIR=$HOME/.config/zsh
-
-# for japanese setting about fcitx
-export GTK_IM_MODULE=fcitx5
-export QT_IM_MODULE=fcitx5
-export XMODIFIERS=@im=fcitx5
-fcitx5 &
+# Japanese input
+export GTK_IM_MODULE=fcitx
+export QT_IM_MODULE=fcitx
+export XMODIFIERS=@im=fcitx

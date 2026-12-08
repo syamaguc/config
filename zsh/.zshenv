@@ -1,8 +1,9 @@
+export ZDOTDIR=$HOME/.config/zsh
+
 # NOTE: 
 # If not running interactively, don't do anything
 [ -z "$PS1" ] && return
 
-export ZDOTDIR=$HOME/.config/zsh
 
 #typeset -U path
 #path=(
@@ -32,4 +33,7 @@ esac
 
 [ -f ~/.cargo/env ] && . "$HOME/.cargo/env"
 
-eval "$(ssh-agent -s)"
+#eval "$(ssh-agent -s)"
+if [[ -n "$XDG_RUNTIME_DIR" ]]; then
+    export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
+fi

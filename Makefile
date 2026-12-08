@@ -4,6 +4,7 @@ UBUNTU = regolith3 libskk
 ARCH_LINUX = x i3 polybar picom rofi conky libskk dunst greenclip
 MAC_OS = yabai skhd sketchybar
 	
+MISE := $(HOME)/.local/bin/mise
 KERNEL := $(shell uname -r)
 UNAME_S := $(shell uname -s)
 UNAME_M := $(shell uname -m)
@@ -72,12 +73,15 @@ link: show
 	fi
 
 setup:
-	@curl https://mise.run | sh
-	@~/.local/bin/mise --version
-	@mise install
-	@mise run common
+	@test -x "$(MISE)" || curl -fsSL https://mise.run | sh
+	@"$(MISE)" --version
+	@"$(MISE)" install
+	@"$(MISE)" run common
+
+check:
+	@bash scripts/check.sh
 
 fclean:
 	@stow -Dv */
 
-.PHONY: fclean link show keyboard
+.PHONY: fclean link show keyboard check

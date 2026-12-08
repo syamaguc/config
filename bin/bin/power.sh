@@ -1,32 +1,37 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-# Simple script to handle a DIY shutdown menu. When run you should see a bunch of options (shutdown, reboot etc.)
-#
-# Requirements:
-# - rofi
-# - systemd, but you can replace the commands for OpenRC or anything else
-#
-# Instructions:
-# - Save this file as power.sh or anything
-# - Give it exec priviledge, or chmod +x /path/to/power.sh
-# - Run it
+chosen=$(printf '%s\n' \
+  "Lock" \
+  "Logout" \
+  "Suspend" \
+  "Hibernate" \
+  "Hybrid-sleep" \
+  "Reboot" \
+  "Shutdown" |
+  rofi -dmenu -i -p "Power") || exit 0
 
-chosen=$(echo -e "[Cancel]\nLogout\nShutdown\nReboot\nSuspend\nHibernate\nHybrid-sleep\nSuspend-then-hibernate" | rofi -dmenu -i)
-# Info about some states are available here:
-# https://www.freedesktop.org/software/systemd/man/systemd-sleep.conf.html#Description
+case "$chosen" in
+Lock)
+  loginctl lock-session
+  exit 0
+  ;;
+Logout | Suspend | Hibernate | Hybrid-sleep | Reboot | Shutdown) ;;
+*)
+  exit 0
+  ;;
+esac
 
-if [[ $chosen = "Logout" ]]; then
-	jwm -exit
-elif [[ $chosen = "Shutdown" ]]; then
-	systemctl poweroff
-elif [[ $chosen = "Reboot" ]]; then
-	systemctl reboot
-elif [[ $chosen = "Suspend" ]]; then
-	systemctl suspend
-elif [[ $chosen = "Hibernate" ]]; then
-	systemctl hibernate
-elif [[ $chosen = "Hybrid-sleep" ]]; then
-	systemctl hibernate
-elif [[ $chosen = "Suspend-then-hibernate" ]]; then
-	systemctl suspend-then-hibernate
-fi
+confirm=$(printf 'No\nYes\n' |
+  rofi -dmenu -p "$chosen?") || exit 0
+
+[[ "$confirm" == "Yes" ]] || exit 0
+
+case "$chosen" in
+Logout) i3-msg exit ;;
+Suspend) systemctl suspend ;;
+Hibernate) systemctl hibernate ;;
+Hybrid-sleep) systemctl hybrid-sleep ;;
+Reboot) systemctl reboot ;;
+Shutdown) systemctl poweroff ;;
+esac

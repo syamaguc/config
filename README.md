@@ -1,5 +1,12 @@
 # config
 
+# Dotfiles
+
+[![Bootstrap Test](https://github.com/syamaguc/config/actions/workflows/bootstrap-test.yml/badge.svg)](https://github.com/syamaguc/config/actions/workflows/bootstrap-test.yml)
+
+Reproducible development environment for Arch Linux,
+Ubuntu and macOS.
+
 My dotfiles
 
 ## Usage

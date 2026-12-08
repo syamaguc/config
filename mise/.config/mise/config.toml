@@ -16,7 +16,12 @@ run = "npm install -g neovim"
 
 [tasks.rust]
 description = "Install rust"
-run = "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
+run = """
+if ! command -v rustup >/dev/null 2>&1; then
+    curl --proto '=https' --tlsv1.2 -fsSL \
+        https://sh.rustup.rs | sh -s -- -y
+fi
+"""
 
 [tasks.ghq]
 description = "Install ghq"
@@ -26,30 +31,25 @@ run = "go install github.com/x-motemen/ghq@latest"
 description = "Install lazygit"
 run = "go install github.com/jesseduffield/lazygit@latest"
 
-[tasks.fzf]
-description = "install fzf"
-run = "git clone --depth 1 https://github.com/junegunn/fzf.git ~/.fzf && ~/.fzf/install"
-
 [tasks.tpm]
-description = "Install tpm"
-run = "git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm"
+description = "Install tmux plugin manager"
+run = """
+if [ ! -d "$HOME/.tmux/plugins/tpm/.git" ]; then
+    git clone https://github.com/tmux-plugins/tpm.git "$HOME/.tmux/plugins/tpm"
+fi
+"""
 
 [tasks.wallpaper]
 description = "Set wallpaper"
-run = "git clone https://github.com/dracula/wallpaper.git ~/wallpaper"
+run = """
+if [ ! -d "$HOME/wallpaper/.git" ]; then
+    git clone https://github.com/dracula/wallpaper.git "$HOME/wallpaper"
+fi
+"""
 
 [tasks.common]
 description = "For all Operating Systems"
-depends = [
-  "python",
-  "node",
-  "rust",
-  "ghq",
-  "lagygit",
-  "fzf",
-  "tpm",
-  "wallpeper",
-]
+depends = ["python", "node", "rust", "ghq", "lagygit", "fzf", "tpm", "wallpeper"]
 
 [tasks.apt]
 description = "Install apt packages"

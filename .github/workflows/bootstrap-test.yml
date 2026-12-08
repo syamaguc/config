@@ -1,0 +1,107 @@
+name: Bootstrap Test
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+
+  workflow_dispatch:
+
+  schedule:
+    # Every Monday at 09:00 JST
+    - cron: "0 0 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bootstrap-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  archlinux:
+    name: Arch Linux - Clean Install
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Prepare Git bundle
+        run: |
+          git bundle create \
+            "$RUNNER_TEMP/config.bundle" HEAD
+
+          chmod 644 "$RUNNER_TEMP/config.bundle"
+
+      - name: Test clean installation
+        run: |
+          docker run --rm \
+            -v "$RUNNER_TEMP/config.bundle:/tmp/config.bundle:ro" \
+            archlinux:base-devel \
+            bash -euo pipefail -c '
+
+              # Install minimum bootstrap dependencies
+              pacman -Syu --noconfirm --needed \
+                git sudo make curl ca-certificates
+
+              # Create a normal user
+              useradd -m -s /bin/bash tester
+
+              # Allow sudo inside this disposable container
+              echo "tester ALL=(ALL) NOPASSWD: ALL" \
+                > /etc/sudoers.d/tester
+
+              chmod 440 /etc/sudoers.d/tester
+              visudo -cf /etc/sudoers.d/tester
+
+              # Run bootstrap as a normal user
+              runuser -u tester -- env -i \
+                HOME=/home/tester \
+                USER=tester \
+                LOGNAME=tester \
+                PATH=/home/tester/.local/bin:/home/tester/bin:/usr/bin \
+                CI=true \
+                LANG=C.UTF-8 \
+                bash -euo pipefail -c "
+                  cd \$HOME
+
+                  git clone /tmp/config.bundle config
+                  cd config
+
+                  echo ::group::System\ information
+                  make show
+                  echo ::endgroup::
+
+                  echo ::group::Install
+                  make install
+                  echo ::endgroup::
+
+                  echo ::group::Link
+                  make link
+                  echo ::endgroup::
+
+                  echo ::group::Setup
+                  make setup
+                  echo ::endgroup::
+
+                  echo ::group::Check
+                  make check
+                  echo ::endgroup::
+
+                  echo ::group::Idempotency\ test
+                  make install
+                  make link
+                  make setup
+                  make check
+                  echo ::endgroup::
+
+                  echo Bootstrap\ test\ passed.
+                "
+            '
