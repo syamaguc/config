@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 
-# Terminate already running bar instances
-killall -q polybar
-# If all your bars have ipc enabled, you can also use 
-# polybar-msg cmd quit
+# 既存のPolybarを終了
+pkill -u "$(id -u)" -x polybar || true
 
-# Launch bar1 and bar2
-echo "---" | tee -a /tmp/polybar1.log /tmp/polybar2.log
-polybar example >>/tmp/polybar1.log 2>&1 & disown
-#polybar bar2 >>/tmp/polybar2.log 2>&1 & disown
+# 終了するまで待機
+while pgrep -u "$(id -u)" -x polybar >/dev/null; do
+  sleep 0.2
+done
 
-echo "Bars launched..."
+# ログディレクトリを作成
+mkdir -p ~/.cache/polybar
+
+# Polybarを起動
+polybar --reload main \
+  >~/.cache/polybar/main.log 2>&1 &

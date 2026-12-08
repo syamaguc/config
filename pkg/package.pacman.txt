@@ -13,6 +13,7 @@ ibus
 ibus-skk
 inetutils
 neovim
+ttf-jetbrains-mono-nerd
 noto-fonts-cjk
 noto-fonts-emoji
 pavucontrol

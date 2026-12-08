@@ -18,25 +18,26 @@ set $ws9 "9"
 
 # set font
 font Hack Nerd Font 11
+#font pango:JetBrainsMono Nerd Font 11
 
 # ==================================== #
 # => Startup Applications
 # ==================================== #
+exec_always --no-startup-id feh  --bg-fill --randomize $HOME/wallpaper/**/* && $HOME/.config/conky/launch.sh
+exec_always --no-startup-id $HOME/.config/polybar/launch.sh
+exec_always --no-startup-id autotiling -w 1 3 5
+#exec_always --no-startup-id xset r rate 500 25
 
-exec_always --no-startup-id xmodmap ~/.Xmodmap
-exec_always --no-startup-id conky -d -c $HOME/.config/conky/conky.conf
-exec_always --no-startup-id conky -d -c $HOME/.config/conky/network.conf
-exec_always --no-startup-id conky -d -c $HOME/.config/conky/news.conf
-exec_always --no-startup-id picom -b
+exec --no-startup-id xmodmap ~/.Xmodmap
+#exec --no-startup-id conky -d -c $HOME/.config/conky/conky.conf
+exec --no-startup-id picom -b
 #exec_always --no-startup-id dropbox autostart
 #exec_always --no-startup-id fcitx5 -r
-exec_always --no-startup-id autotiling -w 1 3 5
-exec_always --no-startup-id nm-applet --indicator
-#exec_always --no-startup-id feh --bg-fill --randomize $HOME/wallpaper/**/*
-exec_always --no-startup-id ~/wallpaper/wallpaper.sh
-exec_always --no-startup-id dunst
-exec_always --no-startup-id ~/.screenlayout/display.sh
-#exec_always --no-startup-id ~/.config/polybar/launch.sh
+exec --no-startup-id nm-applet --indicator
+#exec_always --no-startup-id ~/wallpaper/wallpaper.sh
+exec --no-startup-id dunst
+exec --no-startup-id ~/.screenlayout/display.sh
+
 
 
 # ==================================== #
@@ -105,7 +106,14 @@ bindsym --release $superL+Shift+p exec gyazo
 bindsym $superL+Shift+q kill
 
 # restart i3 inplace (preserves your layout/session, can be used to upgrade i3)
-bindsym $superL+Shift+r reload;restart
+#bindsym $superL+Shift+c reload
+#bindsym $superL+Shift+r restart
+# Reload i3 configuration
+bindsym $superL+Shift+c exec --no-startup-id i3-msg reload && notify-send -a "i3" -i view-refresh "Configuration reloaded" "i3 configuration has been reloaded."
+
+# Restart i3
+bindsym $superL+Shift+r exec --no-startup-id i3-msg restart && notify-send -a "i3" -i system-restart "Window manager restarted" "i3 has been restarted."
+
 
 # start a terminal
 bindsym $superL+Return exec alacritty
@@ -157,21 +165,21 @@ mode $layout {
 # ==================================== #
 # => Bar Setting
 # ==================================== #
-bar {
-  font xft:Hack Nerd Font, FontAwesome 14
-  colors {
-  		  background #282A36
-  		  statusline #F8F8F2
-  		  separator  #44475A
-
-  		  focused_workspace  #44475A #44475A #F8F8F2
-  		  active_workspace   #282A36 #44475A #F8F8F2
-  		  inactive_workspace #282A36 #282A36 #BFBFBF
-  		  urgent_workspace   #FF5555 #FF5555 #F8F8F2
-  		  binding_mode       #FF5555 #FF5555 #F8F8F2
-  }
-  status_command i3blocks -c $HOME/.config/i3blocks/config
-}
+#bar {
+#  font xft:Hack Nerd Font, FontAwesome 14
+#  colors {
+#  		  background #282A36
+#  		  statusline #F8F8F2
+#  		  separator  #44475A
+#
+#  		  focused_workspace  #44475A #44475A #F8F8F2
+#  		  active_workspace   #282A36 #44475A #F8F8F2
+#  		  inactive_workspace #282A36 #282A36 #BFBFBF
+#  		  urgent_workspace   #FF5555 #FF5555 #F8F8F2
+#  		  binding_mode       #FF5555 #FF5555 #F8F8F2
+#  }
+#  status_command i3blocks -c $HOME/.config/i3blocks/config
+#}
 
 # colour of border, background, text, indicator, and child_border
 # dracula ===>     https://github.com/dracula/i3
@@ -200,11 +208,10 @@ assign [class="Fcitx-config-gtk3"] $ws6
 for_window [class="Fcitx-config-gtk3"] floating enable
 
 # i3-gaps
-smart_gaps on
-smart_borders on
-gaps inner 7
-
+gaps inner 12
 gaps outer 7
+default_border pixel 1
+default_floating_border pixel 1
 #gaps horizontal 5
 #gaps vertical 5
 #gaps top 5
