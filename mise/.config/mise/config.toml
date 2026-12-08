@@ -2,7 +2,7 @@
 node = 'lts'
 deno = 'latest'
 python = "3.11"
-go = "1.22.1"
+go = "1.22"
 bun = "latest"
 yarn = "latest"
 
