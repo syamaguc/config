@@ -29,3 +29,10 @@ unzip
 vim
 wget
 zsh
+tmux
+alacritty
+i3-wm
+polybar
+fzf
+ripgrep
+python-i3ipc 

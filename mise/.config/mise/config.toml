@@ -8,7 +8,7 @@ yarn = "latest"
 
 [tasks.python]
 description = "Install neovim & pynvim @pip"
-run = "pip install -U pip && pip install neovim pynvim i3ipc"
+run = "pip install -U pip && pip install neovim pynvim"
 
 [tasks.node]
 description = "Install neovim @npm"
@@ -51,26 +51,6 @@ fi
 description = "For all Operating Systems"
 depends = ["python", "node", "rust", "ghq", "lagygit", "tpm", "wallpaper"]
 
-[tasks.apt]
-description = "Install apt packages"
-run = "sudo apt install bat -y && mkdir -p ~/.local/bin && ln -s /usr/bin/batcat ~/.local/bin/bat"
-
-[tasks.pacman]
-description = "Install pacman packages"
-run = "sudo pacman -Syu bat neovim picom i3 dunst rofi conky --noconfirm"
-
-
-[tasks.paru]
-description = "Install paru"
-run = "git clone https://aur.archlinux.org/paru.git ~/paru && cd ~/paru && makepkg -si"
-
-[tasks.alacritty]
-description = "Install alacritty deps"
-run = "sudo pacman -Syu cmake freetype2 fontconfig pkg-config make libxcb libxkbcommon python --noconfirm && git clone https://github.com/alacritty/alacritty.git && cd alacritty && rustup override set stable && rustup update stable && cargo build --release"
-
-[tasks.arch]
-description = "Setup Arch Linux"
-depends = ["pacman", "paru", "alacritty"]
 
 [settings]
 experimental = true

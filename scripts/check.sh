@@ -35,26 +35,70 @@ check_link() {
     [[ "$(realpath "$target")" == "$(realpath "$source")" ]]
 }
 
+check_font() {
+  fc-list : family | grep -F "$1" >/dev/null
+}
+
+check "Hack Nerd Font" \
+  check_font "Hack Nerd Font"
+
+check "JetBrainsMono Nerd Font" \
+  check_font "JetBrainsMono Nerd Font"
+
+check "Noto Sans CJK JP" \
+  check_font "Noto Sans CJK JP"
+
 echo
 echo "=== Required Commands ==="
 echo
-
 COMMANDS=(
+  # Core
   git
   zsh
+  stow
+  curl
+  jq
+
+  # Development
   nvim
   tmux
-  stow
+  fzf
+  rg
+  fd
+  bat
+
+  # Desktop
   alacritty
   i3
+  i3-msg
   polybar
   picom
   conky
   dunst
+  dunstctl
   rofi
-  fzf
-  rg
-  bat
+  feh
+
+  # Desktop utilities
+  notify-send
+  nm-applet
+  fcitx5
+  scrot
+  i3lock
+  xss-lock
+  xclip
+  xset
+  xrdb
+  xmodmap
+  xrandr
+  xprop
+  autorandr
+  pavucontrol
+
+  # System maintenance
+  checkupdates
+  paccache
+  pacdiff
 )
 
 for cmd in "${COMMANDS[@]}"; do
