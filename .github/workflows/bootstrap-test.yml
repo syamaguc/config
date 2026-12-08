@@ -1,5 +1,9 @@
 name: Bootstrap Test
 
+# =============================================================================
+# EDIT HERE: Triggers
+# =============================================================================
+
 on:
   push:
     branches: [main]
@@ -12,6 +16,26 @@ on:
     # Every Monday at 09:00 JST
     - cron: "0 0 * * 1"
 
+# =============================================================================
+# EDIT HERE: Test configuration
+# =============================================================================
+
+env:
+  # Arch Linux Docker image
+  ARCH_IMAGE: archlinux:base-devel
+
+  # Number of bootstrap executions
+  # 1: Clean installation only
+  # 2: Clean installation + idempotency test
+  BOOTSTRAP_ROUNDS: "2"
+
+  # Available profiles: default, auto, thinkpad
+  BOOTSTRAP_PROFILE: default
+
+# =============================================================================
+# ENGINE: Permissions and concurrency
+# =============================================================================
+
 permissions:
   contents: read
 
@@ -19,20 +43,37 @@ concurrency:
   group: bootstrap-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# =============================================================================
+# ENGINE: Bootstrap test
+# Application additions do not require changes below.
+# =============================================================================
+
 jobs:
   archlinux:
-    name: Arch Linux - Clean Install
+    name: Arch Linux - Bootstrap Test
 
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     steps:
+      # -----------------------------------------------------------------------
+      # Checkout the target commit
+      # -----------------------------------------------------------------------
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
 
+      # -----------------------------------------------------------------------
+      # Validate the bootstrap script
+      # -----------------------------------------------------------------------
+      - name: Check bootstrap script syntax
+        run: bash -n scripts/ci/bootstrap.sh
+
+      # -----------------------------------------------------------------------
+      # Prepare repository for the isolated container
+      # -----------------------------------------------------------------------
       - name: Prepare Git bundle
         run: |
           git bundle create \
@@ -40,68 +81,17 @@ jobs:
 
           chmod 644 "$RUNNER_TEMP/config.bundle"
 
-      - name: Test clean installation
+      # -----------------------------------------------------------------------
+      # Execute bootstrap in a clean Arch Linux container
+      # -----------------------------------------------------------------------
+      - name: Run bootstrap test
         run: |
-          docker run --rm \
+          docker run --rm --init \
+            -e BOOTSTRAP_CONTAINER=1 \
+            -e BOOTSTRAP_ROUNDS \
+            -e BOOTSTRAP_PROFILE \
+            -e BOOTSTRAP_COMMIT="$(git rev-parse HEAD)" \
             -v "$RUNNER_TEMP/config.bundle:/tmp/config.bundle:ro" \
-            archlinux:base-devel \
-            bash -euo pipefail -c '
-
-              # Install minimum bootstrap dependencies
-              pacman -Syu --noconfirm --needed \
-                git sudo make curl ca-certificates
-
-              # Create a normal user
-              useradd -m -s /bin/bash tester
-
-              # Allow sudo inside this disposable container
-              echo "tester ALL=(ALL) NOPASSWD: ALL" \
-                > /etc/sudoers.d/tester
-
-              chmod 440 /etc/sudoers.d/tester
-              visudo -cf /etc/sudoers.d/tester
-
-              # Run bootstrap as a normal user
-              runuser -u tester -- env -i \
-                HOME=/home/tester \
-                USER=tester \
-                LOGNAME=tester \
-                PATH=/home/tester/.local/bin:/home/tester/bin:/usr/bin \
-                CI=true \
-                LANG=C.UTF-8 \
-                bash -euo pipefail -c "
-                  cd \$HOME
-
-                  git clone /tmp/config.bundle config
-                  cd config
-
-                  echo ::group::System\ information
-                  make show
-                  echo ::endgroup::
-
-                  echo ::group::Install
-                  make install
-                  echo ::endgroup::
-
-                  echo ::group::Link
-                  make link
-                  echo ::endgroup::
-
-                  echo ::group::Setup
-                  make setup
-                  echo ::endgroup::
-
-                  echo ::group::Check
-                  make check
-                  echo ::endgroup::
-
-                  echo ::group::Idempotency\ test
-                  make install
-                  make link
-                  make setup
-                  make check
-                  echo ::endgroup::
-
-                  echo Bootstrap\ test\ passed.
-                "
-            '
+            -v "$GITHUB_WORKSPACE/scripts/ci/bootstrap.sh:/ci/bootstrap.sh:ro" \
+            "$ARCH_IMAGE" \
+            bash /ci/bootstrap.sh /tmp/config.bundle
