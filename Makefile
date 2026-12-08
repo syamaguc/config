@@ -1,7 +1,7 @@
 COMMON = git zsh nvim
 ADDITIONAL = lazygit tmux alacritty ranger mise bin
 UBUNTU = regolith3 libskk
-ARCH_LINUX = x i3 polybar picom rofi conky libskk dunst greenclip
+ARCH_LINUX = x i3 polybar picom rofi conky libskk dunst greenclip systemd
 MAC_OS = yabai skhd sketchybar
 	
 MISE := $(HOME)/.local/bin/mise

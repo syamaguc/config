@@ -25,7 +25,7 @@ font Hack Nerd Font 11
 # ==================================== #
 exec_always --no-startup-id feh  --bg-fill --randomize $HOME/wallpaper/**/* && $HOME/.config/conky/launch.sh
 exec_always --no-startup-id $HOME/.config/polybar/launch.sh
-exec_always --no-startup-id systemctl --user restart autotiling.service
+exec_always --no-startup-id systemctl --user import-environment DISPLAY XAUTHORITY && systemctl --user restart autotiling.service
 #exec_always --no-startup-id xset r rate 500 25
 
 exec --no-startup-id xmodmap ~/.Xmodmap

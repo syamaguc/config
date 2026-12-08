@@ -48,6 +48,12 @@ check "JetBrainsMono Nerd Font" \
 check "Noto Sans CJK JP" \
   check_font "Noto Sans CJK JP"
 
+for service in autotiling ssh-agent; do
+  check "$service service" check_link \
+    "$HOME/.config/systemd/user/$service.service" \
+    "$ROOT/systemd/.config/systemd/user/$service.service"
+done
+
 echo
 echo "=== Required Commands ==="
 echo
