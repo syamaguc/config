@@ -49,7 +49,7 @@ fi
 
 [tasks.common]
 description = "For all Operating Systems"
-depends = ["python", "node", "rust", "ghq", "lagygit", "fzf", "tpm", "wallpeper"]
+depends = ["python", "node", "rust", "ghq", "lagygit", "tpm", "wallpeper"]
 
 [tasks.apt]
 description = "Install apt packages"
