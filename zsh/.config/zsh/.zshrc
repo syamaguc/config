@@ -48,3 +48,10 @@ zsh_add_file "keybind.zsh"
 
 # alacritty
 fpath+=${ZDOTDIR:-~}/.zsh_functions
+
+# SSH authentication agent
+if [[ "$OSTYPE" == linux* && -n "$XDG_RUNTIME_DIR" ]]; then
+    if [[ -z "$SSH_CONNECTION" || ! -S "$SSH_AUTH_SOCK" ]]; then
+        export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
+    fi
+fi
