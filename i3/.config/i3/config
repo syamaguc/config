@@ -23,7 +23,8 @@ font Hack Nerd Font 11
 # ==================================== #
 # => Startup Applications
 # ==================================== #
-exec_always --no-startup-id feh  --bg-fill --randomize $HOME/wallpaper/**/* && $HOME/.config/conky/launch.sh
+exec_always --no-startup-id feh  --bg-fill --randomize $HOME/wallpaper/**/* 
+exec_always --no-startup-id $HOME/.config/conky/launch.sh
 exec_always --no-startup-id $HOME/.config/polybar/launch.sh
 exec_always --no-startup-id systemctl --user import-environment DISPLAY XAUTHORITY && systemctl --user restart autotiling.service
 #exec_always --no-startup-id xset r rate 500 25
@@ -32,12 +33,12 @@ exec --no-startup-id xmodmap ~/.Xmodmap
 #exec --no-startup-id conky -d -c $HOME/.config/conky/conky.conf
 exec --no-startup-id picom -b
 #exec_always --no-startup-id dropbox autostart
-#exec_always --no-startup-id fcitx5 -r
+exec --no-startup-id fcitx5 -d
 exec --no-startup-id nm-applet --indicator
 #exec_always --no-startup-id ~/wallpaper/wallpaper.sh
 exec --no-startup-id dunst
 exec --no-startup-id ~/.screenlayout/display.sh
-exec --no-startup-id xss-lock --transfer-sleep-lock -- i3lock -n -c 1a1b26
+exec --no-startup-id xss-lock --transfer-sleep-lock -- $HOME/bin/i3-lock.sh
 
 
 # ==================================== #
@@ -97,6 +98,7 @@ bindsym $superL+Shift+7 move container to workspace $ws7; workspace $ws7
 
 # i3-lock
 #bindsym $superL+Shift+z exec bash $HOME/bin/i3-lock.sh
+#bindsym $superL+Shift+z exec --no-startup-id loginctl lock-session
 bindsym $superL+Shift+z exec --no-startup-id loginctl lock-session
 
 # Screenshot
@@ -121,6 +123,8 @@ bindsym $superL+Return exec alacritty
 
 # start dmenu & rofi (a program launcher)
 bindsym $superL+space exec rofi -lines 12 -padding 18 -width 60 -location 0 -show drun -sidebar-mode -columns 3 -font 'Hack Nerd Font 18'
+# Window switcher
+bindsym $superL+Tab exec --no-startup-id rofi -show window
 
 # clipboard tool
 exec --no-startup-id greenclip daemon>/dev/null
@@ -189,11 +193,12 @@ mode $layout {
 # => Color Setting
 # ==================================== #
 
-client.focused          #6272A4 #6272A4 #F8F8F2 #6272A4   #6272A4
-client.focused_inactive #44475A #44475A #F8F8F2 #44475A   #44475A
-client.unfocused        #282A36 #282A36 #BFBFBF #282A36   #282A36
-client.urgent           #44475A #FF5555 #F8F8F2 #FF5555   #FF5555
-client.placeholder      #282A36 #282A36 #F8F8F2 #282A36   #282A36
+#                       border  background text    indicator child_border
+client.focused          #7aa2f7 #7aa2f7 #1a1b26 #bb9af7 #7aa2f7
+client.focused_inactive #414868 #24283b #a9b1d6 #414868 #414868
+client.unfocused        #292e42 #1a1b26 #565f89 #292e42 #292e42
+client.urgent           #f7768e #f7768e #1a1b26 #f7768e #f7768e
+client.placeholder      #292e42 #1a1b26 #565f89 #292e42 #292e42
 
 
 # ==================================== #
@@ -211,8 +216,9 @@ for_window [class="Fcitx-config-gtk3"] floating enable
 # i3-gaps
 gaps inner 12
 gaps outer 7
-default_border pixel 1
-default_floating_border pixel 1
+gaps bottom 30
+default_border pixel 3
+default_floating_border pixel 3
 #gaps horizontal 5
 #gaps vertical 5
 #gaps top 5

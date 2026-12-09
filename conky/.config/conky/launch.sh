@@ -1,22 +1,23 @@
 #!/usr/bin/env bash
 
-# Stop existing Conky instances
-pkill -u "$(id -u)" -x conky || true
+set -euo pipefail
 
-# Wait for termination
-for ((i = 0; i < 30; i++)); do
-  pgrep -u "$(id -u)" -x conky >/dev/null || break
-  sleep 0.1
-done
+# =============================================================================
+# EDIT HERE
+# =============================================================================
 
-# Prevent duplicate instances
-pgrep -u "$(id -u)" -x conky >/dev/null && exit 1
+CONFIG="$HOME/.config/conky/conky.conf"
+LOG="$HOME/.cache/conky.log"
 
-# Wait for wallpaper rendering
-sleep 0.5
+# =============================================================================
+# ENGINE
+# =============================================================================
 
-# Start Conky
-mkdir -p "$HOME/.cache"
+# Do nothing if Conky is already running.
+if pgrep -u "$(id -u)" -x conky >/dev/null; then
+  exit 0
+fi
 
-conky -d -c "$HOME/.config/conky/conky.conf" \
-  >"$HOME/.cache/conky.log" 2>&1
+mkdir -p "$(dirname "$LOG")"
+
+conky -d -c "$CONFIG" >"$LOG" 2>&1
