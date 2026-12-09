@@ -33,7 +33,9 @@ esac
 
 [ -f ~/.cargo/env ] && . "$HOME/.cargo/env"
 
-#eval "$(ssh-agent -s)"
-if [[ -n "$XDG_RUNTIME_DIR" ]]; then
+# SSH authentication agent
+if [[ "$(uname -s)" == "Linux" \
+      && -n "$XDG_RUNTIME_DIR" \
+      && -z "$SSH_AUTH_SOCK" ]]; then
     export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
 fi
