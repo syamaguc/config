@@ -4,7 +4,22 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 MISE_BIN=${MISE_BIN:-$HOME/.local/bin/mise}
 tmp=$(mktemp -d)
-trap 'rm -rf -- "$tmp"' EXIT
+# Preserve the test result, even if cleanup also fails. Never ignore a real
+# cleanup error. Retry boundedly for filesystem/background-process races.
+cleanup() {
+  local rc=$? attempt
+  trap - EXIT
+  for ((attempt=1; attempt<=10; attempt++)); do
+    if rm -rf -- "$tmp" && [[ ! -e $tmp ]]; then
+      exit "$rc"
+    fi
+    sleep 1
+  done
+  echo "[FAIL] Could not remove Neovim test directory: $tmp" >&2
+  if ((rc == 0)); then rc=1; fi
+  exit "$rc"
+}
+trap cleanup EXIT
 real_home=$HOME
 mkdir -p "$tmp/home" "$tmp/config/nvim" "$tmp/data" "$tmp/cache" "$tmp/state"
 cp -R "$ROOT/nvim/.config/nvim/." "$tmp/config/nvim/"
@@ -31,10 +46,6 @@ git -C "$lazy" symbolic-ref refs/remotes/origin/HEAD >/dev/null
 [[ $(git -C "$lazy" rev-parse HEAD) == "$sha" ]]
 
 # mise resolves tools before HOME changes; providers use actual absolute executable paths.
-limiter=$(command -v timeout || command -v gtimeout) || {
-  echo 'timeout/coreutils required' >&2
-  exit 1
-}
 cd "$real_home"
 run() {
   "$MISE_BIN" exec -- env -u LAZY -u NVIM_APPNAME -u VIRTUAL_ENV -u NVIM \
@@ -42,7 +53,7 @@ run() {
     HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data" \
     XDG_STATE_HOME="$tmp/state" XDG_CACHE_HOME="$tmp/cache" DENO_DIR="$tmp/cache/deno" DOTFILES_TEST_LOCK="$tmp/original-lock.json" \
     GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 CI=true \
-    "$limiter" 12m nvim --headless -i NONE "$@"
+    python3 "$ROOT/scripts/tests/nvim-process.py" nvim --headless -i NONE "$@"
 }
 run '+Lazy! restore' '+qa!' >"$tmp/install.log" 2>&1 || {
   cat "$tmp/install.log"

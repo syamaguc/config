@@ -107,7 +107,7 @@ Ubuntu の未完成分岐は今回の対象外とし、変更系コマンドは�
 | `make test-nvim` | ネットワークを利用する隔離 Neovim プラグイン試験 |
 | `make unlink` / `make fclean` | 選択プロファイルのリンク解除のみ |
 
-`make check` は静的テスト用 PyYAML を uv キャッシュに導入する場合がある。`make test-nvim` は別の HOME、XDG、コピー設定を使用し、プラグインをダウンロードする。実際のユーザー辞書や Lazy ロックは変更しない。
+`make check` は静的テスト用 PyYAML を uv キャッシュに導入する場合がある。`make test-nvim` は別の HOME、XDG、コピー設定を使用し、プラグインをダウンロードする。実際のユーザー辞書や Lazy ロックは変更しない。Neovim の各実行は独立したプロセスグループで管理し、終了後に残った子プロセスを停止してから一時ディレクトリを削除する。削除は最大10回試行し、最終的な失敗を無視しない。
 
 ## GitHub Actions
 
@@ -116,9 +116,9 @@ Ubuntu の未完成分岐は今回の対象外とし、変更系コマンドは�
 1. Ubuntu: actionlint、オフライン Make contract tests。
 2. Arch Linux: `archlinux:base-devel` のクリーン Docker コンテナ、一般ユーザー。
 3. macOS ARM64: `macos-26` ネイティブ hosted runner。
-4. macOS Intel: `macos-26-intel` ネイティブ hosted runner。
+macOS Intel は当面 CI 対象外（ARM64 に集中）。
 
-Mac は GitHub の既存 VM イメージを使うので OS パッケージが完全に未導入の環境ではない。dotfiles・mise・テスト用 HOME を新規作成する。brew/cask は一時 runner の実 HOME に導入する。Intel も毎回実行するため、private repository 等では Actions の使用枠・課金に注意（不要なら matrix の Intel 行を除去）。実機の OS 27.2 と完全に同じ環境ではない。
+Mac は GitHub の既存 VM イメージを使うので OS パッケージが完全に未導入の環境ではない。dotfiles・mise・テスト用 HOME を新規作成する。brew/cask は一時 runner の実 HOME に導入する。Intel の再検証が必要になったら macOS matrix に Intel runner を追加する。実機の OS 27.2 と完全に同じ環境ではない。
 
 ### 各OSでの実際の検査工程
 
