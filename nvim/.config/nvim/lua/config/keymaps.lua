@@ -1,35 +1,30 @@
--- Keymaps are automatically loaded on the VeryLazy event
--- Default keymaps that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/keymaps.lua
--- Add any additional keymaps here
-
--- options
-local opts = { noremap = true, silent = true }
--- Shorten function name
-local keymap = vim.api.nvim_set_keymap
-
---- smart quit
-local smart_quit = function()
-  local bufnr = vim.api.nvim_get_current_buf()
-  local modified = vim.api.nvim_buf_get_option(bufnr, "modified")
-  if modified then
-    vim.ui.input({
-      prompt = "You have unsaved changes.(w/q) ",
-    }, function(input)
-      if input == "w" then
-        vim.cmd("w")
-        vim.cmd("q")
-      elseif input == "q" then
+-- Preserve the original shortcuts, but use normal quit unless discard is explicit.
+local function smart_quit()
+  local buf = vim.api.nvim_get_current_buf()
+  if not vim.bo[buf].modified then
+    vim.cmd.quit()
+    return
+  end
+  local win = vim.api.nvim_get_current_win()
+  vim.ui.select({ "Save and quit", "Discard and quit", "Cancel" }, {
+    prompt = "Unsaved changes:",
+  }, function(choice)
+    if not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_buf(win) ~= buf then
+      return
+    end
+    vim.api.nvim_win_call(win, function()
+      if choice == "Save and quit" then
+        vim.cmd("wq")
+      elseif choice == "Discard and quit" then
         vim.cmd("q!")
       end
     end)
-  else
-    vim.cmd("q!")
-  end
+  end)
 end
-
---- Smart quit
-keymap("n", "<leader><ESC>", "", { callback = smart_quit })
-keymap("n", "<leader>q", "", { callback = smart_quit })
-
--- Sudo Save
-keymap("c", "W", "w !sudo tee % > /dev/null<CR>", opts)
+vim.keymap.set("n", "<leader><Esc>", smart_quit, { desc = "Quit with confirmation" })
+vim.keymap.set("n", "<leader>q", smart_quit, { desc = "Quit with confirmation" })
+vim.keymap.set("n", "<leader>fw", function()
+  require("fzf-lua").grep_cword()
+end, { desc = "Find word under cursor" })
+-- The old command-line W mapping invoked sudo tee on an unescaped file name.
+-- Use sudoedit from the shell for privileged files instead.
