@@ -20,6 +20,7 @@ brew "unzip"
 brew "wget"
 brew "stow"
 brew "fontconfig"
+brew "switchaudio-osx"
 
 # =============================================================================
 # CLI tools
