@@ -58,8 +58,11 @@ network-manager-applet
 # Audio
 alsa-utils
 pavucontrol
-pulseaudio
-pulseaudio-alsa
+pipewire
+pipewire-audio
+pipewire-pulse
+pipewire-alsa
+wireplumber
 # Japanese input
 fcitx5
 fcitx5-config-qt

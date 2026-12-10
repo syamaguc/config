@@ -22,7 +22,8 @@ case $OSTYPE in
         fi
         ;;
 esac
-if (( $+commands[fzf] )); then
+# Load interactive widgets only when ZLE is available.
+if [[ -o zle && -t 0 && -t 1 ]] && (( $+commands[fzf] )); then
     if _zsh_fzf_init=$(fzf --zsh 2>/dev/null); then
         eval "$_zsh_fzf_init"
     else

@@ -37,7 +37,7 @@ deno = "latest"
 [tasks.pynvim]
 description = "Install Neovim Python provider"
 run = """
-uv tool install pynvim
+UV_TOOL_BIN_DIR="$HOME/.local/bin" uv tool install --upgrade pynvim
 """
 
 [tasks.tpm]

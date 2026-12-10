@@ -2,8 +2,14 @@
 # Run on Linux or macOS, using a disposable HOME. No plugin downloads.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-command -v zsh >/dev/null || { echo 'Missing zsh' >&2; exit 1; }
-command -v python3 >/dev/null || { echo 'Missing python3 (venv test)' >&2; exit 1; }
+command -v zsh >/dev/null || {
+  echo 'Missing zsh' >&2
+  exit 1
+}
+command -v python3 >/dev/null || {
+  echo 'Missing python3 (venv test)' >&2
+  exit 1
+}
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 SRC="$ROOT/zsh/.config/zsh"
@@ -15,7 +21,7 @@ cp "$SRC/.zshenv" "$SRC/.zprofile" "$SRC/.zshrc" "$SRC/"*.zsh "$CONF/"
 cp -R "$SRC/os" "$CONF/"
 if [[ -d "$SRC/.zsh_functions" ]]; then cp -R "$SRC/.zsh_functions" "$CONF/"; fi
 for f in "$TEST_HOME/.zshenv" "$CONF/.zshenv" "$CONF/.zprofile" "$CONF/.zshrc" "$CONF/"*.zsh "$CONF/os/"*.zsh; do
-    zsh -n "$f"
+  zsh -n "$f"
 done
 echo '[PASS] Zsh syntax'
 # Create two real venvs without network or pip installation.
@@ -34,7 +40,7 @@ out="$(zsh -c '[[ :$PATH: == *":$HOME/bin:"* ]] && print -r -- OK')"
 echo '[PASS] Noninteractive startup and inherited ZDOTDIR'
 # Interactive login and non-login shells without a TTY.
 for mode in -ic -lic; do
-    zsh "$mode" '
+  zsh "$mode" '
         [[ $(whence -w cd) == "cd: builtin" ]] || exit 11
         [[ $(whence -w gl) == "gl: function" ]] || exit 12
         [[ $(whence -w zsh) != "zsh: alias" ]] || exit 13
@@ -46,9 +52,18 @@ for mode in -ic -lic; do
         [[ $(bindkey -M viins "^J") == *accept-line ]] || exit 17
         [[ $(bindkey -M viins "^?") == *backward-delete-char ]] || exit 18
         print -r -- OK
-    ' </dev/null >"$TMP/stdout" 2>"$TMP/stderr" || { cat "$TMP/stdout" "$TMP/stderr"; exit 1; }
-    [[ $(cat "$TMP/stdout") == OK ]] || { cat "$TMP/stdout"; exit 1; }
-    [[ ! -s "$TMP/stderr" ]] || { cat "$TMP/stderr"; exit 1; }
+    ' </dev/null >"$TMP/stdout" 2>"$TMP/stderr" || {
+    cat "$TMP/stdout" "$TMP/stderr"
+    exit 1
+  }
+  [[ $(cat "$TMP/stdout") == OK ]] || {
+    cat "$TMP/stdout"
+    exit 1
+  }
+  [[ ! -s "$TMP/stderr" ]] || {
+    cat "$TMP/stderr"
+    exit 1
+  }
 done
 echo '[PASS] Interactive startup, OS aliases, vi bindings'
 zsh -ic '
@@ -72,4 +87,73 @@ zsh -ic '
     [[ -z ${VIRTUAL_ENV:-} ]] || exit 35
 ' </dev/null
 echo '[PASS] Real venvs: activation, nesting, switching, deactivation, manual override, opt-out'
+# =============================================================================
+# Interactive terminal / fzf integration
+# =============================================================================
+
+python3 - <<'PY'
+import errno
+import os
+import pty
+import select
+import signal
+import time
+
+os.environ["TERM"] = "xterm-256color"
+
+checks = r"""
+[[ -o zle ]] || exit 40
+[[ -t 0 && -t 1 ]] || exit 41
+
+[[ $(bindkey -M viins '^R') == *fzf-history-widget ]] || exit 42
+[[ $(bindkey -M viins '^T') == *fzf-file-widget ]] || exit 43
+[[ $(bindkey -M viins '\ec') == *fzf-cd-widget ]] || exit 44
+
+print -r -- '[PASS] PTY and fzf keybindings'
+"""
+
+pid, fd = pty.fork()
+
+if pid == 0:
+    os.execlp("zsh", "zsh", "-ic", checks)
+
+output = bytearray()
+deadline = time.monotonic() + 60
+
+try:
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("Zsh PTY test timed out")
+
+        ready, _, _ = select.select([fd], [], [], remaining)
+        if not ready:
+            raise TimeoutError("Zsh PTY test timed out")
+
+        try:
+            data = os.read(fd, 4096)
+        except OSError as exc:
+            if exc.errno == errno.EIO:
+                break
+            raise
+
+        if not data:
+            break
+
+        output.extend(data)
+except BaseException:
+    os.kill(pid, signal.SIGKILL)
+    os.waitpid(pid, 0)
+    raise
+finally:
+    os.close(fd)
+
+_, status = os.waitpid(pid, 0)
+result = output.decode(errors="replace")
+print(result)
+
+assert os.waitstatus_to_exitcode(status) == 0
+assert "can't change option: zle" not in result
+assert "[PASS] PTY and fzf keybindings" in result
+PY
 echo 'Zsh smoke tests passed.'

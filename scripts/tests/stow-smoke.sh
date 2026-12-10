@@ -4,12 +4,13 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-repo="$tmp/source with spaces"; home="$tmp/target with spaces"
+repo="$tmp/source with spaces"
+home="$tmp/target with spaces"
 mkdir -p "$repo/app/.config/example" "$repo/app/.config/lazygit" "$repo/app/.config/zsh/plugins" "$home"
-printf 'v1\n' > "$repo/app/.config/example/settings"
-printf 'local state\n' > "$repo/app/.config/lazygit/state.yml"
-printf 'cache\n' > "$repo/app/.config/zsh/plugins/ignored"
-printf 'keep\n' > "$home/unrelated"
+printf 'v1\n' >"$repo/app/.config/example/settings"
+printf 'local state\n' >"$repo/app/.config/lazygit/state.yml"
+printf 'cache\n' >"$repo/app/.config/zsh/plugins/ignored"
+printf 'keep\n' >"$home/unrelated"
 run() { bash "$ROOT/scripts/stow.sh" "$repo" "$home" "$@" app; }
 run plan
 [[ ! -e $home/.config ]]
@@ -17,8 +18,8 @@ run link
 [[ -L $home/.config/example/settings && ! -L $home/.config/example ]]
 [[ ! -e $home/.config/lazygit/state.yml && ! -e $home/.config/zsh/plugins/ignored ]]
 run link
-printf 'v2\n' > "$repo/app/.config/example/settings"
-printf 'new\n' > "$repo/app/.config/example/added"
+printf 'v2\n' >"$repo/app/.config/example/settings"
+printf 'new\n' >"$repo/app/.config/example/added"
 rm "$home/.config/example/settings"
 run relink
 [[ $(cat "$home/.config/example/settings") == v2 && -L $home/.config/example/added ]]
@@ -28,10 +29,16 @@ run relink
 [[ ! -L $home/.config/example/added ]]
 # Conflict must not overwrite target/source or partially link unrelated files.
 rm "$home/.config/example/settings"
-printf 'private\n' > "$home/.config/example/settings"
-printf 'new\n' > "$repo/app/.config/example/added"
-if run plan-update; then echo 'Conflict unexpectedly passed' >&2; exit 1; fi
-if run relink; then echo 'Conflict unexpectedly overwritten' >&2; exit 1; fi
+printf 'private\n' >"$home/.config/example/settings"
+printf 'new\n' >"$repo/app/.config/example/added"
+if run plan-update; then
+  echo 'Conflict unexpectedly passed' >&2
+  exit 1
+fi
+if run relink; then
+  echo 'Conflict unexpectedly overwritten' >&2
+  exit 1
+fi
 [[ $(cat "$home/.config/example/settings") == private && $(cat "$repo/app/.config/example/settings") == v2 ]]
 [[ ! -e $home/.config/example/added ]]
 rm "$home/.config/example/settings"
@@ -41,3 +48,49 @@ run unlink
 run link
 [[ -L $home/.config/example/settings ]]
 echo '[PASS] Real Stow: plan, link, repeated link, repair, add/remove, conflict, unlink, relink and preservation'
+
+# =============================================================================
+# Legacy directory-folded Stow migration
+# =============================================================================
+
+legacy_repo="$tmp/legacy-repo"
+legacy_home="$tmp/legacy-home"
+
+mkdir -p \
+  "$legacy_repo/app/.config/example" \
+  "$legacy_home/.config"
+
+printf 'legacy config\n' \
+  >"$legacy_repo/app/.config/example/settings"
+
+# Create links using the previous Stow behavior.
+(
+  cd "$tmp"
+  HOME="$legacy_home" stow \
+    --dir="$legacy_repo" \
+    --target="$legacy_home" \
+    --stow app
+)
+
+# Verify directory folding was used.
+[[ -L "$legacy_home/.config/example" ]]
+
+# Simulate application-generated user data.
+printf 'user data\n' \
+  >"$legacy_home/.config/example/local-data"
+
+# Migrate using the new wrapper.
+bash "$ROOT/scripts/stow.sh" \
+  "$legacy_repo" \
+  "$legacy_home" \
+  relink app
+
+# Verify directory-to-file link migration.
+[[ ! -L "$legacy_home/.config/example" ]]
+[[ -L "$legacy_home/.config/example/settings" ]]
+
+# Verify that no data was lost.
+[[ $(cat "$legacy_home/.config/example/settings") == 'legacy config' ]]
+[[ $(cat "$legacy_home/.config/example/local-data") == 'user data' ]]
+
+echo '[PASS] Legacy Stow migration'
