@@ -1,20 +1,55 @@
+# =============================================================================
+# General
+# =============================================================================
 
-[env]
-TERM = "xterm-256color"
+[general]
+live_config_reload = true
+import = [
+  "~/.config/alacritty/color.toml",
+  "~/.config/alacritty/keybinding.toml",
+]
+
+# =============================================================================
+# Window
+# =============================================================================
 
 [window]
 padding = { x = 12, y = 12 }
-opacity = 0.84
+dynamic_padding = true
+opacity = 0.90
 blur = true
-#startup_mode = "Fullscreen"
+decorations = "None"
+dynamic_title = true
+option_as_alt = "OnlyLeft"
+
+# =============================================================================
+# Font
+# =============================================================================
 
 [font]
-size = 13
-offset = { x = 0, y = 4 }
-normal = { family = "Hack Nerd Font", style = "Regular" }
-bold = { family = "Hack Nerd Font", style = "Bold" }
-italic = { family = "Hack Nerd Font", style = "Italic" }
-bold_italic = { family = "Hack Nerd Font", style = "Bold Italic" }
+size = 14.0
+offset = { x = 0, y = 3 }
+
+normal = { family = "JetBrainsMono Nerd Font", style = "Regular" }
+bold = { family = "JetBrainsMono Nerd Font", style = "Bold" }
+italic = { family = "JetBrainsMono Nerd Font", style = "Italic" }
+bold_italic = { family = "JetBrainsMono Nerd Font", style = "Bold Italic" }
+
+# =============================================================================
+# Scrolling
+# =============================================================================
+
+[scrolling]
+history = 50000
+multiplier = 3
+
+# =============================================================================
+# Cursor
+# =============================================================================
+
+[cursor]
+unfocused_hollow = true
+blink_interval = 500
 
 [cursor.style]
 shape = "Beam"
@@ -22,11 +57,18 @@ blinking = "Always"
 
 [cursor.vi_mode_style]
 shape = "Block"
-blinking = "Always"
+blinking = "Never"
 
-[colors.vi_mode_cursor]
-text = "#E78284"
+# =============================================================================
+# Selection
+# =============================================================================
 
-[general]
-live_config_reload = true
-import = ["~/.config/alacritty/color.toml", "~/.config/alacritty/keybinding.toml"]
+[selection]
+save_to_clipboard = false
+
+# =============================================================================
+# Mouse
+# =============================================================================
+
+[mouse]
+hide_when_typing = true

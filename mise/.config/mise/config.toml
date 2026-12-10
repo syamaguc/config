@@ -1,56 +1,60 @@
+# =============================================================================
+# EDIT HERE: Development runtimes
+# =============================================================================
+
 [tools]
-node = 'lts'
-deno = 'latest'
-python = "3.11"
-go = "1.22"
+
+# Python
+python = "3.14"
+uv = "latest"
+
+# JavaScript / TypeScript
+node = "lts"
 bun = "latest"
-yarn = "latest"
+pnpm = "latest"
 
-[tasks.python]
-description = "Install neovim & pynvim @pip"
-run = "pip install -U pip && pip install neovim pynvim"
+# Other languages
+go = "latest"
+#rust = "stable"
 
-[tasks.node]
-description = "Install neovim @npm"
-run = "npm install -g neovim"
+# Optional runtimes
+deno = "latest"
+# deno = "latest"
+# yarn = "latest"
+# java = "21"
 
-[tasks.rust]
-description = "Install rust"
+# =============================================================================
+# Development tools
+# =============================================================================
+
+# Neovim provider
+"npm:neovim" = "latest"
+
+# =============================================================================
+# Bootstrap tasks
+# =============================================================================
+
+[tasks.pynvim]
+description = "Install Neovim Python provider"
 run = """
-if ! command -v rustup >/dev/null 2>&1; then
-    curl --proto '=https' --tlsv1.2 -fsSL \
-        https://sh.rustup.rs | sh -s -- -y
-fi
+uv tool install pynvim
 """
-
-[tasks.ghq]
-description = "Install ghq"
-run = "go install github.com/x-motemen/ghq@latest"
-
-[tasks.lagygit]
-description = "Install lazygit"
-run = "go install github.com/jesseduffield/lazygit@latest"
 
 [tasks.tpm]
 description = "Install tmux plugin manager"
 run = """
 if [ ! -d "$HOME/.tmux/plugins/tpm/.git" ]; then
-    git clone https://github.com/tmux-plugins/tpm.git "$HOME/.tmux/plugins/tpm"
+    mkdir -p "$HOME/.tmux/plugins"
+    git clone --depth 1 \
+        https://github.com/tmux-plugins/tpm.git \
+        "$HOME/.tmux/plugins/tpm"
 fi
 """
 
-[tasks.wallpaper]
-description = "Set wallpaper"
-run = """
-if [ ! -d "$HOME/wallpaper/.git" ]; then
-    git clone https://github.com/dracula/wallpaper.git "$HOME/wallpaper"
-fi
-"""
+# =============================================================================
+# Common setup
+# =============================================================================
 
 [tasks.common]
-description = "For all Operating Systems"
-depends = ["python", "node", "rust", "ghq", "lagygit", "tpm", "wallpaper"]
-
-
-[settings]
-experimental = true
+description = "Setup shared development environment"
+depends = ["pynvim", "tpm"]

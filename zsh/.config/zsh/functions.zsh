@@ -1,59 +1,39 @@
-#!/bin/sh
-# Function to source files if they exist
-function zsh_add_file() {
-    [ -f "$ZDOTDIR/$1" ] && source "$ZDOTDIR/$1"
+zsh_add_file() {
+    [[ ! -r "$ZDOTDIR/$1" ]] || source "$ZDOTDIR/$1"
 }
 
-function zsh_add_plugin() {
-    PLUGIN_NAME=$(echo $1 | cut -d "/" -f 2)
-    if [ -d "$ZDOTDIR/plugins/$PLUGIN_NAME" ]; then 
-        # For plugins
-        zsh_add_file "plugins/$PLUGIN_NAME/$PLUGIN_NAME.plugin.zsh" || \
-        zsh_add_file "plugins/$PLUGIN_NAME/$PLUGIN_NAME.zsh"
-    else
-        git clone "https://github.com/$1.git" "$ZDOTDIR/plugins/$PLUGIN_NAME"
+editor() {
+    if (( $+commands[nvim] )); then command nvim "$@"
+    elif (( $+commands[vim] )); then command \vim "$@"
+    else command vi "$@"
     fi
 }
 
-function zsh_add_completion() {
-    PLUGIN_NAME=$(echo $1 | cut -d "/" -f 2)
-    if [ -d "$ZDOTDIR/plugins/$PLUGIN_NAME" ]; then 
-        # For completions
-		completion_file_path=$(ls $ZDOTDIR/plugins/$PLUGIN_NAME/_*)
-		fpath+="$(dirname "${completion_file_path}")"
-        zsh_add_file "plugins/$PLUGIN_NAME/$PLUGIN_NAME.plugin.zsh"
-    else
-        git clone "https://github.com/$1.git" "$ZDOTDIR/plugins/$PLUGIN_NAME"
-		fpath+=$(ls $ZDOTDIR/plugins/$PLUGIN_NAME/_*)
-        [ -f $ZDOTDIR/.zccompdump ] && $ZDOTDIR/.zccompdump
+# ghq + fzf. Keep the built-in cd, including cd -, cd ~ and cd with no args.
+gl() {
+    local repo root
+    local -a picker=(fzf)
+    if [[ -n ${TMUX:-} ]] && (( $+commands[fzf-tmux] )); then
+        picker=(fzf-tmux --height 40% --)
     fi
-	completion_file="$(basename "${completion_file_path}")"
-	if [ "$2" = true ] && compinit "${completion_file:1}"
+    command -v ghq >/dev/null && command -v fzf >/dev/null || return 127
+    repo=$(ghq list | "${picker[@]}" --reverse --no-multi) || return 0
+    [[ -n $repo ]] || return 0
+    root=$(ghq root) || return
+    builtin cd -- "$root/$repo"
 }
 
-# Auto venv for python
-
-AUTOSWITCH_ACTIVATE="venv/bin/activate"
-
-function cd() {
-  if [[ -d ./venv ]] ; then
-    deactivate
-  elif [[ -d ./.venv ]] ; then
-    deactivate
-  fi
-
-  builtin cd $1
-
-  if [[ -d ./venv ]] ; then
-	  source ./venv/bin/activate
-  elif [[ -d ./.venv ]] ; then
-	  source ./.venv/bin/activate
-  fi
+fim() {
+    local file
+    local -a picker=(fzf)
+    if [[ -n ${TMUX:-} ]] && (( $+commands[fzf-tmux] )); then
+        picker=(fzf-tmux --height 40% --)
+    fi
+    file=$("${picker[@]}" --reverse --border --no-multi --preview 'bat --color=always -- {}') || return 0
+    [[ -z $file ]] || editor -- "$file"
 }
 
+ghq-update() { ghq list | ghq get --update --parallel; }
 
-# search ghq repo & move
-function gl() {
-  declare -r REPO_NAME="$(ghq list >/dev/null | fzf-tmux --reverse +m)"
-  [[ -n "${REPO_NAME}" ]] && cd "$(ghq root)/${REPO_NAME}"
-}
+# Explicit shell reload: do not shadow the zsh executable.
+zsh-reload() { exec zsh; }

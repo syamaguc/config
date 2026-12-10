@@ -1,15 +1,58 @@
+# =============================================================================
+# Clipboard
+# =============================================================================
+
 [[keyboard.bindings]]
-action = "ToggleViMode"
+key = "C"
+mods = "Control|Shift"
+action = "Copy"
+
+[[keyboard.bindings]]
+key = "V"
+mods = "Control|Shift"
+action = "Paste"
+
+# =============================================================================
+# Font size
+# =============================================================================
+
+[[keyboard.bindings]]
+key = "Equals"
+mods = "Control|Shift"
+action = "IncreaseFontSize"
+
+[[keyboard.bindings]]
+key = "Minus"
+mods = "Control|Shift"
+action = "DecreaseFontSize"
+
+[[keyboard.bindings]]
+key = "0"
+mods = "Control|Shift"
+action = "ResetFontSize"
+
+# =============================================================================
+# Vi mode
+# =============================================================================
+
+[[keyboard.bindings]]
 key = "Escape"
 mods = "Shift"
+mode = "~Search"
+action = "ToggleViMode"
+
+# =============================================================================
+# Search
+# =============================================================================
 
 [[keyboard.bindings]]
-action = "SearchFocusNext"
-key = "n"
-mode = "Search|~Vi"
+key = "F"
+mods = "Control|Shift"
+mode = "~Search"
+action = "SearchForward"
 
 [[keyboard.bindings]]
-action = "SearchFocusPrevious"
-key = "n"
-mods = "Shift"
-mode = "Search|~Vi"
+key = "B"
+mods = "Control|Shift"
+mode = "~Search"
+action = "SearchBackward"

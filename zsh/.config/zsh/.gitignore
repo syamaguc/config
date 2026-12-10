@@ -1,5 +1,6 @@
-.zcompdump
+.zcompdump*
+.zcompcache/
 .zsh_history
-.zsh_sessions
+.zsh_sessions/
 plugins/
 completion/
