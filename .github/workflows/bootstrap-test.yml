@@ -1,97 +1,76 @@
 name: Bootstrap Test
 
-# =============================================================================
-# EDIT HERE: Triggers
-# =============================================================================
-
 on:
   push:
     branches: [main]
-
   pull_request:
-
   workflow_dispatch:
-
   schedule:
-    # Every Monday at 09:00 JST
-    - cron: "0 0 * * 1"
-
-# =============================================================================
-# EDIT HERE: Test configuration
-# =============================================================================
-
-env:
-  # Arch Linux Docker image
-  ARCH_IMAGE: archlinux:base-devel
-
-  # Number of bootstrap executions
-  # 1: Clean installation only
-  # 2: Clean installation + idempotency test
-  BOOTSTRAP_ROUNDS: "2"
-
-  # Available profiles: default, auto, thinkpad
-  BOOTSTRAP_PROFILE: default
-
-# =============================================================================
-# ENGINE: Permissions and concurrency
-# =============================================================================
+    # Monday 09:00 JST
+    - cron: '0 0 * * 1'
 
 permissions:
   contents: read
-
 concurrency:
   group: bootstrap-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# =============================================================================
-# ENGINE: Bootstrap test
-# Application additions do not require changes below.
-# =============================================================================
-
 jobs:
-  archlinux:
-    name: Arch Linux - Bootstrap Test
-
+  workflow-lint:
+    name: Workflow lint
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-
+    timeout-minutes: 10
     steps:
-      # -----------------------------------------------------------------------
-      # Checkout the target commit
-      # -----------------------------------------------------------------------
-      - name: Checkout repository
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate GitHub Actions syntax
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -color
+      - name: Test bootstrap control flow (mocked package managers)
+        run: python3 scripts/tests/bootstrap-contract.py
+
+  archlinux:
+    name: Arch Linux - clean bootstrap and update
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
-
-      # -----------------------------------------------------------------------
-      # Validate the bootstrap script
-      # -----------------------------------------------------------------------
-      - name: Check bootstrap script syntax
-        run: bash -n scripts/ci/bootstrap.sh
-
-      # -----------------------------------------------------------------------
-      # Prepare repository for the isolated container
-      # -----------------------------------------------------------------------
       - name: Prepare Git bundle
         run: |
-          git bundle create \
-            "$RUNNER_TEMP/config.bundle" HEAD
-
+          git bundle create "$RUNNER_TEMP/config.bundle" HEAD
           chmod 644 "$RUNNER_TEMP/config.bundle"
-
-      # -----------------------------------------------------------------------
-      # Execute bootstrap in a clean Arch Linux container
-      # -----------------------------------------------------------------------
-      - name: Run bootstrap test
+      - name: Test Arch Linux (real pacman and Stow)
         run: |
           docker run --rm --init \
             -e BOOTSTRAP_CONTAINER=1 \
-            -e BOOTSTRAP_ROUNDS \
-            -e BOOTSTRAP_PROFILE \
             -e BOOTSTRAP_COMMIT="$(git rev-parse HEAD)" \
             -v "$RUNNER_TEMP/config.bundle:/tmp/config.bundle:ro" \
             -v "$GITHUB_WORKSPACE/scripts/ci/bootstrap.sh:/ci/bootstrap.sh:ro" \
-            "$ARCH_IMAGE" \
-            bash /ci/bootstrap.sh /tmp/config.bundle
+            archlinux:base-devel bash /ci/bootstrap.sh /tmp/config.bundle
+
+  macos:
+    name: macOS (${{ matrix.arch }}) - clean dotfiles and update
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            arch: arm64
+          - runner: macos-26-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify native runner architecture
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: test "$(uname -m)" = "$EXPECTED_ARCH"
+      - name: Test macOS (real Homebrew and Stow)
+        run: bash scripts/ci/macos.sh "$GITHUB_WORKSPACE"

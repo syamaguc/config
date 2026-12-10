@@ -1,14 +1,7 @@
-# =============================================================================
-# Third-party taps
-# =============================================================================
-
+# EDIT HERE: macOS packages; shared by install/check.
 tap "asmvik/formulae"
 tap "felixkratz/formulae"
-
-# =============================================================================
 # Core utilities
-# =============================================================================
-
 brew "bash"
 brew "coreutils"
 brew "findutils"
@@ -21,11 +14,7 @@ brew "wget"
 brew "stow"
 brew "fontconfig"
 brew "switchaudio-osx"
-
-# =============================================================================
 # CLI tools
-# =============================================================================
-
 brew "bat"
 brew "direnv"
 brew "fd"
@@ -34,46 +23,34 @@ brew "ripgrep"
 brew "ranger"
 brew "htop"
 brew "fastfetch"
-
-# =============================================================================
 # Git
-# =============================================================================
-
 brew "git"
 brew "gh"
 brew "ghq"
 brew "git-lfs"
 brew "lazygit"
-
-# =============================================================================
 # Development
-# =============================================================================
-
+brew "python"
 brew "neovim"
+brew "tree-sitter-cli"
 brew "tmux"
 brew "shfmt"
 brew "stylua"
 brew "prettier"
-
-# =============================================================================
 # Desktop environment
-# =============================================================================
-
 brew "asmvik/formulae/yabai", trusted: true
 brew "asmvik/formulae/skhd", trusted: true
 brew "felixkratz/formulae/sketchybar", trusted: true
-
-# =============================================================================
-# GUI applications
-# =============================================================================
-
+# GUI
 cask "alt-tab"
 cask "aquaskk"
-
-# =============================================================================
+# Keep an existing manually installed Firefox; avoid a conflicting app overwrite.
+cask "firefox" unless File.directory?("/Applications/Firefox.app") || File.directory?(File.join(Dir.home, "Applications/Firefox.app"))
+# Alacritty cask is disabled: use a verified upstream release manually.
 # Fonts
-# =============================================================================
-
 cask "font-hack-nerd-font"
 cask "font-jetbrains-mono-nerd-font"
 cask "font-noto-sans-cjk-jp"
+# Optional previews
+# brew "chafa"
+# brew "poppler"

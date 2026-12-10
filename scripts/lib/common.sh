@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# ENGINE: shared parsing and paths. No app-specific settings here.
-
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-
-# One literal package name per line; whitespace, blank lines and # comments allowed.
 read_package_list() {
     awk '
         { sub(/#.*/, ""); gsub(/^[[:space:]]+|[[:space:]]+$/, "") }
@@ -16,11 +12,25 @@ read_package_list() {
         }
     ' "$1"
 }
-
 package_manifest() {
     case "$1" in
-        arch)   printf '%s\n' "$ROOT/pkg/package.pacman.txt" ;;
-        ubuntu) printf '%s\n' "$ROOT/pkg/package.apt.txt" ;;
-        *)      printf 'No text package manifest for %s\n' "$1" >&2; return 1 ;;
+        arch) printf '%s\n' "$ROOT/pkg/package.pacman.txt" ;;
+        *) echo "No text package manifest for $1" >&2; return 1 ;;
     esac
+}
+# On GitHub-hosted macOS only, install casks in the disposable runner's actual
+# HOME while testing dotfiles in a separate, empty HOME. Normal users never need this.
+brew_call() {
+    if [[ ${CI:-} == true && -n ${DOTFILES_CI_BREW_HOME:-} ]]; then
+        HOME="$DOTFILES_CI_BREW_HOME" brew "$@"
+    else
+        brew "$@"
+    fi
+}
+font_list() {
+    if [[ ${CI:-} == true && -n ${DOTFILES_CI_BREW_HOME:-} ]]; then
+        HOME="$DOTFILES_CI_BREW_HOME" fc-list : family
+    else
+        fc-list : family
+    fi
 }

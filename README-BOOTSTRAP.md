@@ -1,0 +1,146 @@
+# Bootstrap / Update / CI — Arch Linux・macOS
+
+ベース: `a22dbb82b15eb9f0f0976ee17de259d5c1de52f7`（2026-12-10 11:41 JST）。
+既存のアプリケーション設定とテストは上書きしない差分。README.md 本体は次回の整理まで維持する。
+
+## 適用（既存リポジトリ）
+
+ZIP を展開した場所から実行する。
+
+```sh
+bash bootstrap-cross-platform/apply.sh ~/config --check
+bash bootstrap-cross-platform/apply.sh ~/config
+cd ~/config
+make test-contract
+git status --short
+git diff
+```
+
+対象ファイルのベースからの変更・未コミット変更・未追跡ファイルとの衝突がある場合は停止する。変更前ファイルは `~/config-bootstrap-backup.XXXXXX/` に保存する。新規ファイルはバックアップに存在しない。直接コピーする場合も既存のファイルをバックアップし、差分を確認すること。コミット・push・インストールは自動実行しない。
+
+## 新規PC
+
+### Arch Linux
+
+OS の初期設定、ユーザー、ネットワーク、sudo が構成済みであること。一般ユーザーで実行する。
+
+```sh
+sudo pacman -Syu --needed git make curl sudo
+# 新しいPCでのみ
+git clone https://github.com/syamaguc/config.git ~/config
+cd ~/config
+make bootstrap
+```
+
+ThinkPad の場合は自動判定、または `make bootstrap PROFILE=thinkpad`。
+
+### macOS
+
+Xcode Command Line Tools と Homebrew を公式手順で導入済みであること。会社の端末では管理者のセキュリティ方針に従う。SIP や Gatekeeper は変更しない。
+
+```sh
+xcode-select -p
+brew --version
+# 新しいPCでのみ
+git clone https://github.com/syamaguc/config.git ~/config
+cd ~/config
+make bootstrap
+```
+
+Alacritty の Homebrew cask は無効化されているため、信頼できる公式配布元から手動導入する。設定はリンクされる。導入後は `make check STRICT_DESKTOP=1` で実行ファイルも必須にできる。Firefox は通常の Applications に存在すれば既存インストールを尊重し、存在しなければ Brewfile から導入する（既存 Firefox の更新はアプリ側で管理）。
+
+新規環境でも GUI サービス、SIP、アクセシビリティ、AquaSKK、システム設定の変更は自動で行わない。Neovim の LazyVim プラグインは初回起動時に導入される。必要なら `:Lazy restore` を実行する。CI では `make test-nvim` でコピーした設定に対する実プラグイン試験も行う。Copilot 等の認証は手動。
+
+## 既存PC
+
+```sh
+cd ~/config
+git pull --ff-only
+make plan-update
+make update
+```
+
+`make update` はリンクの競合を先に調べ、成功した場合だけパッケージ導入・再リンク・mise 本体更新・ランタイム導入/更新・検査を順番に行う。Stow や設定ファイルに競合があれば停止する。全体のトランザクションや自動ロールバックはないので、途中で失敗した場合はエラーの工程を解決して再実行する。
+
+- Arch の `make install` / `make update` は `pacman -Syu --needed`（システム全体の更新を含む）。CI 以外では確認あり。Arch の partial upgrade は行わない。
+- macOS は `brew bundle install --no-upgrade` で未導入パッケージを追加する。既存の Brew パッケージの更新は `make upgrade-packages` で明示する。
+- mise は公式インストーラーを一時ディレクトリに展開し、新しいバイナリの `--version` が成功した後だけ置換する。旧バイナリは `~/.local/bin/mise.bak` に保存。必要なら `make mise-update MISE_VERSION=v2026.12.6` のように固定可能。パッケージ管理の symlink は上書きしない。
+- `mise upgrade --no-prune` は指定バージョン範囲内を更新し、旧ランタイムの自動削除を避ける。`latest` / `lts` は固定ではないため完全な再現性を保証しない。
+- TPM、Zsh plugins、pynvim は不足分を導入する。既存のプラグインや LazyVim のロックを自動で一括更新しない。
+- AUR パッケージ、OS 設定、Git の pull/commit/push、サービス起動、秘密情報の移行は別作業。
+
+### 設定のみ変更したい場合
+
+```sh
+make plan-update
+make relink
+make check
+```
+
+### 注意: Stow の旧ディレクトリ折り畳みリンク
+
+新規リンクは `--no-folding`。`--adopt`、`--override` は使用しない。グローバル・作業ディレクトリの `.stowrc` を無効化し、既定ルールと各パッケージ固有の `.stow-local-ignore` を使用する。lazygit の state、Zsh キャッシュと旧プラグインディレクトリ等を除外する。
+
+従来のディレクトリ単位 symlink を使っている環境では、設定ディレクトリ内にユーザーが生成した状態ファイルが実際には repo 内にある場合がある。初回 `make relink` の前に `~/.config` と repo 内の必要なユーザーデータ（SKK 辞書、lazygit state、Zsh プラグイン等）をバックアップし、必要なら本来のローカル保存場所にコピーする。除外した既存の symlink を自動移行・強制削除しない。`make plan-update` の出力を確認すること。
+
+削除する Stow パッケージやプロファイルは、定義やディレクトリを消す前に明示的に unlink する。例: `make unlink PROFILE=thinkpad` → `make link PROFILE=default`。repo 移動・削除済みパッケージ・他の Stow ルートへのリンクを自動で掃除しない。独立した Make の同時実行は避ける。
+
+Ubuntu の未完成分岐は今回の対象外とし、変更系コマンドは明示的に拒否する。ファイルは削除しない。XDG_CONFIG_HOME は現在の Stow 構成に合わせて `$HOME/.config` を前提とする。異なる場合は先に手動移行する。
+
+## コマンド一覧
+
+| Command | Role |
+| --- | --- |
+| `make show` | OS・arch・profile・Stow 対象 |
+| `make bootstrap` | 初回構築の一括処理 |
+| `make update` | 既存環境の更新の一括処理 |
+| `make install` | OS パッケージ導入（Arch は -Syu） |
+| `make upgrade-packages` | OS パッケージの明示的更新 |
+| `make plan` / `make plan-update` | Stow dry run |
+| `make link` / `make relink` | Link / restow（事前検査付き） |
+| `make setup` | mise・ランタイム・Zsh plugins・TPM・pynvim |
+| `make mise-update` | mise 本体の安全な更新 |
+| `make runtime-upgrade` | 管理ランタイムの更新 |
+| `make check` | パッケージ、リンク、ランタイム、構文、smoke |
+| `make test-contract` | オフライン、モックによる制御フロー試験（Python/Bash/Make） |
+| `make test` | 実ツールを利用する共通の静的・smoke test |
+| `make test-nvim` | ネットワークを利用する隔離 Neovim プラグイン試験 |
+| `make unlink` / `make fclean` | 選択プロファイルのリンク解除のみ |
+
+`make check` は静的テスト用 PyYAML を uv キャッシュに導入する場合がある。`make test-nvim` は別の HOME、XDG、コピー設定を使用し、プラグインをダウンロードする。実際のユーザー辞書や Lazy ロックは変更しない。
+
+## GitHub Actions
+
+`push main` / PR / workflow_dispatch / 毎週月曜09:00 JST。既存の workflow ファイルを置き換える。ジョブ:
+
+1. Ubuntu: actionlint、オフライン Make contract tests。
+2. Arch Linux: `archlinux:base-devel` のクリーン Docker コンテナ、一般ユーザー。
+3. macOS ARM64: `macos-26` ネイティブ hosted runner。
+4. macOS Intel: `macos-26-intel` ネイティブ hosted runner。
+
+Mac は GitHub の既存 VM イメージを使うので OS パッケージが完全に未導入の環境ではない。dotfiles・mise・テスト用 HOME を新規作成する。brew/cask は一時 runner の実 HOME に導入する。Intel も毎回実行するため、private repository 等では Actions の使用枠・課金に注意（不要なら matrix の Intel 行を除去）。実機の OS 27.2 と完全に同じ環境ではない。
+
+### 各OSでの実際の検査工程
+
+- `make bootstrap`（パッケージ導入・リンク・ランタイム・検査）
+- `.gitconfig` のリンクを意図的に消す → `make update` → 復旧を検査
+- 競合する実ファイルを作成 → dry run が失敗し、内容が維持されることを検査
+- `make relink` → 追加・削除、再リンク、無関係なファイルの保存（Stow fixture）
+- Arch ThinkPad 追加プロファイルと解除、Mac では不正な ThinkPad profile を拒否
+- `make unlink` / `make link`、最後に `make check`
+- 実際の Neovim プラグインをロックから復元し、provider・Denops・SKK・辞書移行・補完ソースを隔離環境で検査
+- 追跡対象ファイルがテスト中に変更されていないことを `git diff` で確認
+
+### 手動確認（CI では保証しない）
+
+- Alacritty の実表示、Nerd Font glyph、tmux OSC 52 クリップボード。
+- Neovim の日本語変換・LSP 補完・Mason 各言語サーバー・Copilot 認証・実際の UI。
+- Arch の X11 / i3 / Polybar / Picom / Rofi / Conky / systemd user service / 音声・Bluetooth。
+- macOS の Accessibility・SIP に依存する yabai 操作、skhd hotkey、SketchyBar 描画/クリック、AquaSKK、音声切替。
+- GUI ソフトの起動・OS アップデート後の互換性・実機のユーザーデータ・会社端末の権限。
+
+CI はこれらを無理に起動せず SKIP として明示する。`STRICT_DESKTOP=1` は macOS の Alacritty の有無を必須にするだけであり、GUI の全機能をテストするものではない。外部のパッケージや latest ランタイム、GitHub API / ネットワークの変化で CI が失敗する可能性がある。失敗を握り潰す `continue-on-error` は使っていない。
+
+## 保守
+
+パッケージは `pkg/`、Stow グループは Makefile 冒頭、機能検査は `scripts/checks/common.sh` と `arch.sh` / `macos.sh`、smoke test は `scripts/tests/` に追加する。CI の工程は `scripts/ci/scenario.sh` に集約。個々のアプリ追加のたびに GitHub Actions の処理をコピーしない。

@@ -1,9 +1,7 @@
-# EDIT HERE: one official Arch package per line.
-# Blank lines and # comments (including inline comments) are supported.
-# make install and make check read this same manifest.
-
+# EDIT HERE: official Arch packages; shared by install/check.
 # Base / administration
 base-devel
+fontconfig
 curl
 git
 inetutils
@@ -13,7 +11,6 @@ stow
 tree
 unzip
 wget
-
 # Development / shell
 ghq
 lazygit
@@ -23,12 +20,12 @@ fzf
 git-lfs
 jq
 neovim
+tree-sitter-cli
 python
 ripgrep
 tmux
 vim
 zsh
-
 # X11 / desktop
 alacritty
 conky
@@ -46,26 +43,23 @@ ranger
 rofi
 scrot
 xclip
+xdg-utils
 xorg-server
 xorg-xauth
 xorg-xinit
 xorg-xmodmap
-xorg-xprop
 xorg-xrandr
 xorg-xrdb
 xorg-xset
 xss-lock
-
 # Network
 networkmanager
 network-manager-applet
-
-# Audio (existing PulseAudio stack)
+# Audio
 alsa-utils
 pavucontrol
 pulseaudio
 pulseaudio-alsa
-
 # Japanese input
 fcitx5
 fcitx5-config-qt
@@ -73,15 +67,15 @@ fcitx5-gtk
 fcitx5-qt
 fcitx5-skk
 skk-jisyo
-
 # Fonts
 noto-fonts
 noto-fonts-cjk
 noto-fonts-emoji
 ttf-hack-nerd
 ttf-jetbrains-mono-nerd
-
-# Optional additions: remove # to include in install and check.
+# Optional previews/tools
+# chafa
+# poppler
 # btop
 # zoxide
 # eza

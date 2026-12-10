@@ -1,44 +1,39 @@
-# =============================================================================
-# EDIT HERE: application groups and host profiles
-# =============================================================================
+# EDIT HERE: Stow groups and profiles
 COMMON = git zsh nvim
 ADDITIONAL = lazygit tmux alacritty ranger mise bin
-UBUNTU = regolith3 libskk
 ARCH_LINUX = x i3 polybar picom rofi conky libskk dunst greenclip systemd
 MAC_OS = yabai skhd sketchybar
 THINKPAD = thinkpad
 THINKPAD_HOSTNAME = ThinkPad-E14-Gen3
-
-# auto: infer host settings; default: no host-specific settings; thinkpad: explicit
 PROFILE ?= auto
 MISE ?= $(HOME)/.local/bin/mise
+# Optional: pin the mise executable, not the managed runtime versions.
+MISE_VERSION ?=
+STRICT_DESKTOP ?= 0
 
-# =============================================================================
-# ENGINE: platform detection, shared Stow selection and targets
-# =============================================================================
+# ENGINE
 SHELL := /bin/bash
 .DEFAULT_GOAL := show
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 UNAME_S := $(shell uname -s)
 UNAME_M := $(shell uname -m)
-KERNEL := $(shell uname -r)
 HOSTNAME := $(shell hostname)
 DISTRO := $(shell if test -r /etc/os-release; then . /etc/os-release; printf '%s' "$$ID"; else printf unknown; fi)
 PLATFORM := unsupported
-
 ifeq ($(UNAME_S),Linux)
   ifeq ($(DISTRO),arch)
     PLATFORM := arch
     OS_PACKAGES := $(ARCH_LINUX)
-  else ifeq ($(DISTRO),ubuntu)
-    PLATFORM := ubuntu
-    OS_PACKAGES := $(UBUNTU)
   endif
 else ifeq ($(UNAME_S),Darwin)
   PLATFORM := macos
   OS_PACKAGES := $(MAC_OS)
+  # Homebrew may not yet be on PATH in a non-login shell.
+  export PATH := $(HOME)/.local/bin:$(HOME)/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:$(PATH)
 endif
-
+ifneq ($(PLATFORM),macos)
+  export PATH := $(HOME)/.local/bin:$(HOME)/bin:$(PATH)
+endif
 ifeq ($(PROFILE),auto)
   ifeq ($(PLATFORM),arch)
     ifeq ($(HOSTNAME),$(THINKPAD_HOSTNAME))
@@ -53,49 +48,75 @@ else ifeq ($(PROFILE),thinkpad)
 else ifneq ($(PROFILE),default)
   $(error Unknown PROFILE=$(PROFILE); use auto, default or thinkpad)
 endif
-
 STOW_PACKAGES := $(COMMON) $(ADDITIONAL) $(OS_PACKAGES) $(HOST_PACKAGES)
-STOW := stow --dir="$(ROOT)" --target="$(HOME)"
-
-.PHONY: show help supported install plan link unlink fclean setup check
-
+export MISE_VERSION STRICT_DESKTOP
+export XDG_CONFIG_HOME ?= $(HOME)/.config
+# One wrapper so dry-run, link, restow, unlink and verification share flags.
+STOW = bash "$(ROOT)/scripts/stow.sh" "$(ROOT)" "$(HOME)"
+.PHONY: show help supported writable bootstrap update install upgrade-packages plan plan-update link relink unlink fclean setup mise-update runtime-upgrade check test test-contract test-nvim
 show:
-	@printf '%s\n' "Kernel: $(KERNEL)" "OS: $(UNAME_S)" \
-	  "Architecture: $(UNAME_M)" "Hostname: $(HOSTNAME)" \
-	  "Distro: $(DISTRO)" "Platform: $(PLATFORM)" "Profile: $(PROFILE)" \
-	  "Stow packages: $(STOW_PACKAGES)"
-
+	@printf '%s\n' "OS: $(UNAME_S) / $(DISTRO)" "Architecture: $(UNAME_M)" "Hostname: $(HOSTNAME)" "Platform: $(PLATFORM)" "Profile: $(PROFILE)" "Stow packages: $(STOW_PACKAGES)" "HOME: $(HOME)" "mise: $(MISE)"
 help:
-	@printf '%s\n' 'make install  Install platform packages' \
-	  'make plan     Preview Stow changes' 'make link     Apply Stow links' \
-	  'make setup    Install development runtimes and tools' \
-	  'make check    Validate Arch installation' \
-	  'make unlink   Remove links for the selected profile' \
-	  'PROFILE=auto|default|thinkpad'
-
+	@printf '%s\n' 'make bootstrap         First setup: install, plan, link, setup, check' \
+	  'make update            Existing setup: plan, install, relink, refresh mise, setup, runtime upgrade, check' \
+	  'make plan / plan-update   Preview link / restow' \
+	  'make link / relink     Link / restow (no adopt, no forced overwrite)' \
+	  'make install          Install manifest packages (Arch: full pacman -Syu)' \
+	  'make upgrade-packages Upgrade manifest packages (macOS: brew bundle)' \
+	  'make setup            Ensure mise, install runtimes and plugins' \
+	  'make mise-update      Refresh mise executable using official installer' \
+	  'make runtime-upgrade  Upgrade runtimes within declared version constraints' \
+	  'make check / test     Full environment check / isolated smoke tests' \
+	  'make test-contract    Offline Make control-flow tests (mocked commands)' \
+	  'make test-nvim        Networked isolated Neovim plugin smoke test' \
+	  'make unlink           Remove only selected Stow links; fclean is an alias' \
+	  'PROFILE=auto|default|thinkpad STRICT_DESKTOP=0|1'
 supported:
-	@test "$(PLATFORM)" != unsupported || { echo "Unsupported platform: $(UNAME_S)/$(DISTRO)" >&2; exit 1; }
-
-install: supported
+	@test "$(PLATFORM)" != unsupported || { echo 'Supported bootstrap platforms: Arch Linux and macOS.' >&2; exit 2; }
+	@test "$(XDG_CONFIG_HOME)" = "$(HOME)/.config" || { echo 'Stow requires XDG_CONFIG_HOME=$$HOME/.config; migrate explicitly first.' >&2; exit 2; }
+writable: supported
+	@test "$$(id -u)" != 0 || { echo 'Run Make as a regular user, not root.' >&2; exit 2; }
+# Recursive make commands in recipes are deliberately sequential, even with -j.
+bootstrap: writable
+	+$(MAKE) install
+	+$(MAKE) plan
+	+$(MAKE) link
+	+$(MAKE) setup
+	+$(MAKE) check
+update: writable
+	+$(MAKE) plan-update
+	+$(MAKE) install
+	+$(MAKE) relink
+	+$(MAKE) mise-update
+	+$(MAKE) setup
+	+$(MAKE) runtime-upgrade
+	+$(MAKE) check
+install: writable
 	@bash "$(ROOT)/scripts/packages.sh" install "$(PLATFORM)"
-
+upgrade-packages: writable
+	@bash "$(ROOT)/scripts/packages.sh" upgrade "$(PLATFORM)"
 plan: supported
-	$(STOW) --simulate --verbose $(STOW_PACKAGES)
-
-link: supported show
-	$(STOW) --verbose $(STOW_PACKAGES)
-
-unlink: supported
-	$(STOW) --delete --verbose $(STOW_PACKAGES)
-
-# Compatibility alias: removes only the selected profile's packages.
+	$(STOW) plan $(STOW_PACKAGES)
+plan-update: supported
+	$(STOW) plan-update $(STOW_PACKAGES)
+link: writable
+	$(STOW) link $(STOW_PACKAGES)
+relink: writable
+	$(STOW) relink $(STOW_PACKAGES)
+unlink: writable
+	$(STOW) unlink $(STOW_PACKAGES)
 fclean: unlink
-
-setup: supported
-	@test -x "$(MISE)" || (set -o pipefail; curl -fsSL https://mise.run | sh)
-	@"$(MISE)" --version
-	@"$(MISE)" install
-	@"$(MISE)" run common
-
+setup: writable
+	@bash "$(ROOT)/scripts/setup.sh" setup "$(MISE)"
+mise-update: writable
+	@bash "$(ROOT)/scripts/setup.sh" update "$(MISE)"
+runtime-upgrade: writable
+	@bash "$(ROOT)/scripts/setup.sh" runtimes "$(MISE)"
 check: supported
 	@MISE_BIN="$(MISE)" bash "$(ROOT)/scripts/check.sh" "$(PLATFORM)" $(STOW_PACKAGES)
+test: supported
+	@MISE_BIN="$(MISE)" bash "$(ROOT)/scripts/tests/run.sh"
+test-contract:
+	@python3 "$(ROOT)/scripts/tests/bootstrap-contract.py"
+test-nvim: supported
+	@MISE_BIN="$(MISE)" bash "$(ROOT)/scripts/tests/nvim-smoke.sh"
