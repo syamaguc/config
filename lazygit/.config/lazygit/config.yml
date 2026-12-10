@@ -1,0 +1,19 @@
+# Tokyo Night. Keep stock keybindings and diff renderer for portability.
+gui:
+  nerdFontsVersion: "3"
+  theme:
+    activeBorderColor: ["#7aa2f7", bold]
+    inactiveBorderColor: ["#565f89"]
+    searchingActiveBorderColor: ["#e0af68", bold]
+    optionsTextColor: ["#7aa2f7"]
+    selectedLineBgColor: ["#292e42"]
+    inactiveViewSelectedLineBgColor: ["#24283b"]
+    cherryPickedCommitFgColor: ["#bb9af7"]
+    cherryPickedCommitBgColor: ["#24283b"]
+    markedBaseCommitFgColor: ["#7dcfff"]
+    markedBaseCommitBgColor: ["#24283b"]
+    unstagedChangesColor: ["#f7768e"]
+    defaultFgColor: ["#c0caf5"]
+  showFileIcons: true
+  showBottomLine: true
+  showPanelJumps: true

@@ -1,71 +1,46 @@
-# Secret, just in case #
-#######################
+# Local secrets (not a security boundary; inspect git status before committing).
 .env
-*rsa*
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+id_rsa
+id_ed25519
+id_ecdsa
+*.pem
+*.key
 known_hosts
 
-# Compiled source #
-###################
-*.com
-*.class
-*.dll
-*.exe
-*.o
-*.so
-
-# Temporary files #
-###################
-*.swp
-*.swo
-*~
-
-# Packages #
-############
-*.7z
-*.dmg
-*.gz
-*.iso
-*.jar
-*.rar
-*.tar
-*.zip
-
-# Logs #
-######################
-*.log
-
-# OS generated files #
-######################
-.DS_Store*
-Icon?
-
-# Thumbnail cache files
+# OS / editor / shell artifacts
+.DS_Store
 ._*
 Thumbs.db
 ehthumbs.db
-
-*.lock
-
-
-# Other #
-#########
 .Spotlight-V100
 .Trashes
-.idea/*
-
+*.swp
+*.swo
 *~
-
-.vim/bundle/
-.nvim/bundle/
-
-vendor/bundle/
-
-*.pyc
-*.out
-
-venv
-node_modules
-.sass-cache
-
-
 .zcompdump*
+.zcompcache/
+.idea/
+
+# Python / JavaScript local artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+.sass-cache/
+
+# Local logs and compiler output
+*.log
+*.o
+*.so
+*.class
+
+# Do not globally ignore *.lock, archives, or all files matching *rsa*.
+# Project-specific output belongs in each repository's .gitignore.

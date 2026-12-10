@@ -1,23 +1,5 @@
 
-# ==================== Emojis ====================
-# ➕  Add
-# 🔧  Implement
-# 🐛  Fix
-# 🚑  Hotfix
-# ⚡  Update
-# 💥  Change
-# ✨  New_feature
-# 🔖  Tag
-# ♻️   Refactor
-# 🔥  Remove
-# 🎉  Initial commit
-# 👆  Upgrade
-# 👎  Downgrade
-# ⏪  Revert
-# ✅  Test
-# 📚  Docs
-# 🎨  UI/UX
-# 🚀  Performance
-# 💩  
-# 🚧  WIP
-# 🐳  CI
+# <type>(<scope>): <summary>
+# feat: new feature | fix: bug fix | refactor: internal improvement
+# chore: maintenance | docs: documentation | test: tests | ci: CI/CD
+# Optional body: explain why the change was made and any compatibility impact.
