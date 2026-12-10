@@ -33,7 +33,6 @@ dunst
 feh
 firefox
 i3-wm
-i3lock
 imagemagick
 libnotify
 picom
