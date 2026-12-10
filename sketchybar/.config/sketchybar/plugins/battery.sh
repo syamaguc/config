@@ -1,28 +1,15 @@
-#!/bin/sh
-
-PERCENTAGE="$(pmset -g batt | grep -Eo "\d+%" | cut -d% -f1)"
-CHARGING="$(pmset -g batt | grep 'AC Power')"
-
-if [ "$PERCENTAGE" = "" ]; then
-  exit 0
+#!/bin/bash
+source "$(dirname "$0")/common.sh"
+state="$(pmset -g batt 2>/dev/null)"
+value="$(printf '%s\n' "$state" | grep -Eo '[0-9]+%' | head -n 1 | tr -d '%')"
+if ! [[ "$value" =~ ^[0-9]+$ ]]; then
+  sketchybar --set "$NAME" drawing=off; exit 0
 fi
-
-case "${PERCENTAGE}" in
-  9[0-9]|100) ICON=""
-  ;;
-  [6-8][0-9]) ICON=""
-  ;;
-  [3-5][0-9]) ICON=""
-  ;;
-  [1-2][0-9]) ICON=""
-  ;;
-  *) ICON=""
-esac
-
-if [[ "$CHARGING" != "" ]]; then
-  ICON=""
-fi
-
-# The item invoking this script (name $NAME) will get its icon and label
-# updated with the current battery status
-sketchybar --set "$NAME" icon="$ICON" label="${PERCENTAGE}%"
+color="$GREEN"
+if [[ "$state" == *'AC Power'* ]]; then icon=''
+elif ((value >= 90)); then icon=''
+elif ((value >= 60)); then icon=''
+elif ((value >= 30)); then icon=''
+elif ((value >= 15)); then icon=''; color="$YELLOW"
+else icon=''; color="$RED"; fi
+sketchybar --set "$NAME" drawing=on icon="$icon" icon.color="$color" label="$value%"

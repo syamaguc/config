@@ -1,7 +1,7 @@
-#!/bin/sh
-
-# The $SELECTED variable is available for space components and indicates if
-# the space invoking this script (with name: $NAME) is currently selected:
-# https://felixkratz.github.io/SketchyBar/config/components#space----associate-mission-control-spaces-with-an-item
-
-sketchybar --set "$NAME" background.drawing="$SELECTED"
+#!/bin/bash
+source "$(dirname "$0")/common.sh"
+case "${SELECTED:-false}" in
+  true|on) selected=on;;
+  *) selected=off;;
+esac
+sketchybar --set "$NAME" icon.highlight="$selected" background.drawing="$selected"

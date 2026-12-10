@@ -1,31 +1,78 @@
-tap "homebrew/bundle"
-tap "homebrew/cask-fonts"
-tap "homebrew/services"
-tap "koekeishiya/formulae"
-tap "modularml/packages"
+# =============================================================================
+# Third-party taps
+# =============================================================================
 
-brew "bat"
+tap "asmvik/formulae"
+tap "felixkratz/formulae"
+
+# =============================================================================
+# Core utilities
+# =============================================================================
+
+brew "bash"
 brew "coreutils"
-brew "direnv"
-brew "fd"
-brew "fzf"
-brew "ghq"
+brew "findutils"
 brew "gnu-sed"
-brew "htop"
+brew "grep"
 brew "jq"
-brew "lazygit"
-brew "neovim"
-brew "poetry"
-brew "prettier"
-brew "ranger"
-brew "ripgrep"
-brew "stow"
-brew "tmux"
 brew "tree"
 brew "unzip"
 brew "wget"
-brew "yarn"
+brew "stow"
+brew "fontconfig"
 
-cask "font-devicons"
+# =============================================================================
+# CLI tools
+# =============================================================================
+
+brew "bat"
+brew "direnv"
+brew "fd"
+brew "fzf"
+brew "ripgrep"
+brew "ranger"
+brew "htop"
+brew "fastfetch"
+
+# =============================================================================
+# Git
+# =============================================================================
+
+brew "git"
+brew "gh"
+brew "ghq"
+brew "git-lfs"
+brew "lazygit"
+
+# =============================================================================
+# Development
+# =============================================================================
+
+brew "neovim"
+brew "tmux"
+brew "shfmt"
+brew "stylua"
+brew "prettier"
+
+# =============================================================================
+# Desktop environment
+# =============================================================================
+
+brew "asmvik/formulae/yabai", trusted: true
+brew "asmvik/formulae/skhd", trusted: true
+brew "felixkratz/formulae/sketchybar", trusted: true
+
+# =============================================================================
+# GUI applications
+# =============================================================================
+
+cask "alt-tab"
+cask "aquaskk"
+
+# =============================================================================
+# Fonts
+# =============================================================================
+
 cask "font-hack-nerd-font"
-cask "font-ricty-diminished"
+cask "font-jetbrains-mono-nerd-font"
+cask "font-noto-sans-cjk-jp"

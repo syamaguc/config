@@ -1,8 +1,3 @@
-#!/bin/sh
-
-# The $NAME variable is passed from sketchybar and holds the name of
-# the item invoking this script:
-# https://felixkratz.github.io/SketchyBar/config/events#events-and-scripting
-
-sketchybar --set "$NAME" label="$(date '+%d/%m %H:%M')"
-
+#!/bin/bash
+source "$(dirname "$0")/common.sh"
+sketchybar --set "$NAME" label="$(LC_ALL=C date '+%m/%d %a  %H:%M')"
