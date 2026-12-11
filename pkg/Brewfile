@@ -44,6 +44,7 @@ brew "felixkratz/formulae/sketchybar", trusted: true
 # GUI
 cask "alt-tab"
 cask "aquaskk"
+cask "karabiner-elements"
 # Keep an existing manually installed Firefox; avoid a conflicting app overwrite.
 cask "firefox" unless File.directory?("/Applications/Firefox.app") || File.directory?(File.join(Dir.home, "Applications/Firefox.app"))
 # Alacritty cask is disabled: use a verified upstream release manually.
