@@ -1,0 +1,59 @@
+# Firefox Minimal — Tokyo Night
+
+Arch Linux / macOS (Apple Silicon)。`~/config/firefox/` に配置する。
+Firefox Sync はブックマーク・履歴・拡張機能などを同期し、このフォルダは UI の CSS だけを管理する。
+
+## 導入
+
+1. Firefox の `about:config` で `toolkit.legacyUserProfileCustomizations.stylesheets` を `true` にする。
+2. 必要に応じて `browser.compactmode.show=true`、`browser.uidensity=1`、`browser.toolbars.bookmarks.visibility=never` を設定する。`user.js.example` は参照用のみ。
+3. 横タブを使用。ツールバーを右クリック → カスタマイズで不要なボタンを外し、必要な拡張機能をツールバーにピン留めする。拡張機能ボタン、メニュー、ウィンドウ制御は残す。
+4. `about:support` の「プロファイルフォルダー」（ルート側。キャッシュ用ではない）のパスを控え、Firefox を完全終了する。
+5. ターミナルで実行する（Python 3 が必要）。
+
+```sh
+cd ~/config/firefox
+bash install.sh list
+# about:support で確認した実際の絶対パスに置換
+PROFILE='/path/to/actual/profile'
+bash install.sh install --profile "$PROFILE"
+```
+
+既存の userChrome.css がある場合は、初回は停止する。内容を確認して置き換える場合だけ `--replace` を付ける。元の CSS は `chrome/userChrome.css.before-dotfiles` として同じプロファイル内に保存され、アンインストール時に復元される。既存バックアップは上書きしない。
+
+Firefox を再起動。横幅 850 CSS px 以上の横タブ環境ではタブと拡張機能を1行に寄せ、URL欄を小さくする。URL欄はマウスオーバー・フォーカスで広がる設計。狭いウィンドウ等では通常の2行表示になる。URLと接続先はログイン・決済時などに必ず確認すること。
+
+## 操作
+
+- URL入力: Mac 右 Cmd+L / Linux Ctrl+L（左Cmd+Lは既存skhdと競合）。F6も利用可。
+- タブ: Cmd/Ctrl+T, Cmd/Ctrl+W, Ctrl+Tab。
+- 拡張機能は Firefox のパズルアイコンから管理。必要なものをピン留め。
+
+## 安全モード（URLバー常時表示）
+
+レイアウトが崩れる、URLバーが入力できない場合は Firefox を終了し、以下でCSSを切り替える。
+
+```sh
+bash install.sh install --profile "$PROFILE" --mode safe
+```
+
+通常モードへ戻す場合は `--mode minimal`。
+
+## 解除 / 確認
+
+```sh
+bash install.sh status --profile "$PROFILE"
+bash install.sh uninstall --profile "$PROFILE"
+```
+
+Firefoxを再起動する。解除はこのリポジトリのリンクのみを対象にし、バックアップがあれば復元する。CSS自体を完全に無効化したい場合は about:config の `toolkit.legacyUserProfileCustomizations.stylesheets` を false に戻す（他のCSSも無効になるので注意）。手動設定した表示密度等は必要に応じて Firefox 内で戻す。
+
+## 更新 / 管理方針
+
+リポジトリ内の CSS を編集して Firefox を再起動するだけで反映される。別端末では初回のみ各プロファイルにリンクする。リポジトリを移動したらリンクを再作成すること。既存リンクが旧パスを指す場合は手動で確認する。
+
+Makefile / Stow / make update には組み込まない。既存の Firefox データ、prefs.js、user.js、userContent.css、extensions、Cookie、パスワード、閲覧履歴は変更しない。userContent.css はサイトの見た目を変えないため同梱しない。
+
+userChrome.css は Firefox の非公式カスタマイズ機構。内部 UI の変更で動かなくなる場合がある。実機の描画検証は未実施。安全モードまたは解除で復旧できる。
+
+参考: https://support.mozilla.org/en-US/kb/firefox-advanced-customization-and-configuration

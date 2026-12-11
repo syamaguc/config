@@ -1,0 +1,102 @@
+/* Firefox Minimal / Tokyo Night — safe two-row layout.
+ * Native URL bar, extensions, browser menu and window controls remain available.
+ * UI only; does not modify web content or Firefox data.
+ */
+:root {
+  --toolbar-bgcolor: #1a1b26 !important;
+  --toolbar-color: #c0caf5 !important;
+  --toolbox-bgcolor: #1a1b26 !important;
+  --toolbox-background-color: #1a1b26 !important;
+  --toolbox-textcolor: #c0caf5 !important;
+  --tab-min-height: 30px !important;
+}
+#navigator-toolbox:not([customizing]) {
+  border-bottom: 0 !important;
+}
+:root:not([customizing]) #navigator-toolbox :is(
+  #back-button, #forward-button, #stop-reload-button,
+  #home-button, #firefox-view-button, #fxa-toolbar-menu-button,
+  #library-button, #sidebar-button
+) {
+  display: none !important;
+}
+:root:not([customizing]) #PersonalToolbar {
+  visibility: collapse !important;
+}
+:root:not([customizing]) #nav-bar-customization-target > toolbarspring {
+  display: none !important;
+}
+.tabbrowser-tab:is([selected], [visuallyselected]) .tab-background {
+  background-color: #292e42 !important;
+  box-shadow: none !important;
+}
+.tab-background {
+  border-radius: 6px !important;
+}
+/* Keep close buttons keyboard-accessible; only change visual opacity. */
+.tabbrowser-tab:not([selected]):not(:hover):not(:focus-within) .tab-close-button {
+  opacity: 0 !important;
+}
+
+/* One-line layout. Applies only to sufficiently wide horizontal-tab windows
+ * with recognized toolbox structure; narrow/vertical/customizing windows use
+ * the ordinary two-row layout. No JavaScript or external imports.
+ */
+@media (min-width: 850px) {
+  :root:not([customizing]):not([chromehidden~="toolbar"]):not([sizemode="fullscreen"])
+    #navigator-toolbox:not([tabs-hidden]):has(#TabsToolbar):has(#nav-bar):not(:has(#tabbrowser-tabs[orient="vertical"])) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0;
+
+    /* Firefox versions with a titlebar wrapper. */
+    & > :is(#titlebar, div:has(> #TabsToolbar), div:has(> #nav-bar)) {
+      display: contents !important;
+    }
+    & #TabsToolbar {
+      grid-column: 1;
+      grid-row: 2;
+      min-width: 0 !important;
+      width: auto !important;
+      align-self: stretch;
+    }
+    & #nav-bar {
+      grid-column: 2;
+      grid-row: 2;
+      min-width: 0 !important;
+      max-width: 62vw;
+      width: auto !important;
+      align-self: stretch;
+      box-shadow: none !important;
+    }
+    & #toolbar-menubar {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    & > :not(#TabsToolbar, #nav-bar, #toolbar-menubar, #titlebar) {
+      grid-column: 1 / -1;
+    }
+    & #nav-bar-customization-target {
+      min-width: 0 !important;
+    }
+    /* Leave a small native URL/identity area as a mouse entry point.
+     * Do NOT display:none the URL bar: Ctrl/Cmd+L and F6 must still focus it.
+     */
+    & #urlbar-container {
+      min-width: 36px !important;
+      width: 36px !important;
+      max-width: 36px !important;
+      flex: 0 0 36px !important;
+    }
+    & #urlbar-container:is(:hover, :focus-within, :has(#urlbar:is([focused], [open]))) {
+      min-width: 250px !important;
+      width: clamp(250px, 38vw, 600px) !important;
+      max-width: 600px !important;
+      flex: 0 0 clamp(250px, 38vw, 600px) !important;
+    }
+    & #urlbar-container:not(:hover):not(:focus-within):not(:has(#urlbar:is([focused], [open]))) .urlbar-input {
+      opacity: 0 !important;
+    }
+  }
+}

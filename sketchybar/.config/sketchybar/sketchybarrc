@@ -11,7 +11,7 @@ source "$CONFIG_DIR/settings.sh"
 
 sketchybar --bar position=bottom display="$BAR_DISPLAY" height="$BAR_HEIGHT" \
   margin="$BAR_MARGIN" y_offset="$BAR_Y_OFFSET" corner_radius="$BAR_RADIUS" \
-  blur_radius=20 color="$BACKGROUND" padding_left=12 padding_right=12 \
+  blur_radius=40 color="$BACKGROUND" padding_left=12 padding_right=12 \
   border_width=0 shadow=off sticky=on
 
 sketchybar --default padding_left=5 padding_right=5 \

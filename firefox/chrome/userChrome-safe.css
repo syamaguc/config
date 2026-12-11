@@ -1,0 +1,39 @@
+/* Firefox Minimal / Tokyo Night — safe two-row layout.
+ * Native URL bar, extensions, browser menu and window controls remain available.
+ * UI only; does not modify web content or Firefox data.
+ */
+:root {
+  --toolbar-bgcolor: #1a1b26 !important;
+  --toolbar-color: #c0caf5 !important;
+  --toolbox-bgcolor: #1a1b26 !important;
+  --toolbox-background-color: #1a1b26 !important;
+  --toolbox-textcolor: #c0caf5 !important;
+  --tab-min-height: 30px !important;
+}
+#navigator-toolbox:not([customizing]) {
+  border-bottom: 0 !important;
+}
+:root:not([customizing]) #navigator-toolbox :is(
+  #back-button, #forward-button, #stop-reload-button,
+  #home-button, #firefox-view-button, #fxa-toolbar-menu-button,
+  #library-button, #sidebar-button
+) {
+  display: none !important;
+}
+:root:not([customizing]) #PersonalToolbar {
+  visibility: collapse !important;
+}
+:root:not([customizing]) #nav-bar-customization-target > toolbarspring {
+  display: none !important;
+}
+.tabbrowser-tab:is([selected], [visuallyselected]) .tab-background {
+  background-color: #292e42 !important;
+  box-shadow: none !important;
+}
+.tab-background {
+  border-radius: 6px !important;
+}
+/* Keep close buttons keyboard-accessible; only change visual opacity. */
+.tabbrowser-tab:not([selected]):not(:hover):not(:focus-within) .tab-close-button {
+  opacity: 0 !important;
+}
