@@ -18,6 +18,13 @@ package_manifest() {
         *) echo "No text package manifest for $1" >&2; return 1 ;;
     esac
 }
+aur_manifest() {
+    case "$1" in
+        required) printf '%s\n' "$ROOT/pkg/package.aur.txt" ;;
+        optional) printf '%s\n' "$ROOT/pkg/package.aur.optional.txt" ;;
+        *) echo "Unknown AUR manifest: $1" >&2; return 1 ;;
+    esac
+}
 # On GitHub-hosted macOS only, install casks in the disposable runner's actual
 # HOME while testing dotfiles in a separate, empty HOME. Normal users never need this.
 brew_call() {

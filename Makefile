@@ -53,7 +53,7 @@ export MISE_VERSION STRICT_DESKTOP
 export XDG_CONFIG_HOME ?= $(HOME)/.config
 # One wrapper so dry-run, link, restow, unlink and verification share flags.
 STOW = bash "$(ROOT)/scripts/stow.sh" "$(ROOT)" "$(HOME)"
-.PHONY: show help supported writable bootstrap update install upgrade-packages plan plan-update link relink unlink fclean setup mise-update runtime-upgrade check test test-contract test-nvim
+.PHONY: show help supported writable bootstrap update install install-optional upgrade-packages plan plan-update link relink unlink fclean setup mise-update runtime-upgrade check test test-contract test-nvim
 show:
 	@printf '%s\n' "OS: $(UNAME_S) / $(DISTRO)" "Architecture: $(UNAME_M)" "Hostname: $(HOSTNAME)" "Platform: $(PLATFORM)" "Profile: $(PROFILE)" "Stow packages: $(STOW_PACKAGES)" "HOME: $(HOME)" "mise: $(MISE)"
 help:
@@ -61,14 +61,15 @@ help:
 	  'make update            Existing setup: plan, install, relink, refresh mise, setup, runtime upgrade, check' \
 	  'make plan / plan-update   Preview link / restow' \
 	  'make link / relink     Link / restow (no adopt, no forced overwrite)' \
-	  'make install          Install manifest packages (Arch: full pacman -Syu)' \
-	  'make upgrade-packages Upgrade manifest packages (macOS: brew bundle)' \
+	  'make install          Install manifest packages (Arch: pacman -Syu + required AUR)' \
+	  'make install-optional Install optional AUR packages (Arch only; full system update)' \
+	  'make upgrade-packages Upgrade managed packages (Arch: official + AUR; Mac: brew bundle)' \
 	  'make setup            Ensure mise, install runtimes and plugins' \
 	  'make mise-update      Refresh mise executable using official installer' \
 	  'make runtime-upgrade  Upgrade runtimes within declared version constraints' \
 	  'make check / test     Full environment check / isolated smoke tests' \
 	  'make test-contract    Offline Make control-flow tests (mocked commands)' \
-	  'make test-nvim        Networked isolated Neovim plugin smoke test' \
+	  'make test-nvim        Optional networked Neovim plugin diagnostic (not CI)' \
 	  'make unlink           Remove only selected Stow links; fclean is an alias' \
 	  'PROFILE=auto|default|thinkpad STRICT_DESKTOP=0|1'
 supported:
@@ -93,6 +94,8 @@ update: writable
 	+$(MAKE) check
 install: writable
 	@bash "$(ROOT)/scripts/packages.sh" install "$(PLATFORM)"
+install-optional: writable
+	@bash "$(ROOT)/scripts/packages.sh" optional "$(PLATFORM)"
 upgrade-packages: writable
 	@bash "$(ROOT)/scripts/packages.sh" upgrade "$(PLATFORM)"
 plan: supported

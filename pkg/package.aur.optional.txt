@@ -1,0 +1,3 @@
+# Optional AUR packages; make install-optional.
+gyazo
+google-chrome

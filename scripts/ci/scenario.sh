@@ -68,8 +68,8 @@ fi
 [[ $(cat "$HOME/ci-unmanaged-sentinel") == 'keep me' ]]
 run make link PROFILE="$profile"
 run make check PROFILE="$profile"
-# A networked test of actual, locked Neovim plugins; no real user credentials.
-run make test-nvim PROFILE="$profile"
+# Neovim executable, providers, runtimes and Lua/JSON syntax are covered by
+# make check. Networked plugin diagnostics are deliberately opt-in.
 # Neither bootstrap nor tests may modify tracked configuration.
 # Ensure bootstrap/tests did not modify the repository.
 if [[ -n $(git status --porcelain --untracked-files=all) ]]; then

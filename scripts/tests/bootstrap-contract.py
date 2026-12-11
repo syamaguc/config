@@ -31,6 +31,15 @@ with tempfile.TemporaryDirectory(prefix='bootstrap-contract-') as temp:
     log = base / 'log'
     executable(bin_dir / 'id', 'echo "${FAKE_UID:-1000}"')
     executable(bin_dir / 'sudo', 'printf "sudo %s\\n" "$*" >> "$LOG"; [[ ${FAIL_PKG:-0} == 0 ]]')
+    executable(bin_dir / 'pacman', '''[[ $1 == -Q && $2 == -- ]]
+[[ -f "$HOME/.mock-aur/$3" ]]''')
+    executable(bin_dir / 'paru', '''if [[ $1 == --version ]]; then exit 0; fi
+printf 'paru %s\\n' "$*" >> "$LOG"
+[[ ${FAIL_AUR:-0} == 0 ]] || exit 1
+while [[ $1 != -- ]]; do shift; done
+shift
+mkdir -p "$HOME/.mock-aur"
+for pkg in "$@"; do touch "$HOME/.mock-aur/$pkg"; done''')
     executable(bin_dir / 'brew', 'printf "brew HOME=%s %s\\n" "$HOME" "$*" >> "$LOG"; [[ ${FAIL_PKG:-0} == 0 ]]')
     executable(bin_dir / 'stow', '''printf 'stow %s\\n' "$*" >> "$LOG"
 [[ ${FAIL_STOW:-0} == 0 ]]''')
@@ -75,17 +84,20 @@ INSTALL''')
             assert pos < len(lines), f'Missing {token!r}: {lines}'
             pos += 1
 
-    lines, _ = run('bootstrap')
-    ordered(lines, 'sudo pacman -Syu --needed --noconfirm', '--simulate --stow',
+    lines, _ = run('bootstrap', DOTFILES_CI_ISOLATED='1')
+    ordered(lines, 'sudo pacman -Syu --needed --noconfirm',
+            'paru -S --aur --needed --noconfirm --skipreview -- i3lock-color rofi-greenclip', '--simulate --stow',
             '--simulate --stow', '--stow', 'curl ', 'mise --version', 'mise install',
             'mise run common', 'mise reshim', 'zsh ', 'check arch')
     assert mise.is_file()
+    assert not any('gyazo' in x or 'google-chrome' in x for x in lines)
     print('[PASS] Arch bootstrap: actual Make recipes are sequential with -j8')
     lines, _ = run('update')
     ordered(lines, '--simulate --restow', 'sudo pacman', '--simulate --restow', '--restow',
             'curl ', 'mise install', 'mise run common', 'zsh ', 'mise upgrade --no-prune',
             'mise run common', 'mise reshim', 'check arch')
     assert mise.with_name('mise.bak').is_file()
+    assert not any(x.startswith('paru ') for x in lines), lines
     print('[PASS] Arch update: preflight, restow, staged mise replacement, upgrade, check')
     lines, _ = run('update', fail=True, FAIL_STOW='1')
     assert len(lines) == 1 and '--simulate --restow' in lines[0]
@@ -93,6 +105,21 @@ INSTALL''')
     lines, _ = run('bootstrap', fail=True, FAIL_PKG='1')
     assert len(lines) == 1 and lines[0].startswith('sudo pacman')
     print('[PASS] Package failure stops bootstrap before links')
+    # Missing required packages must fail before linking if paru fails.
+    (home / '.mock-aur/i3lock-color').unlink()
+    lines, _ = run('bootstrap', fail=True, FAIL_AUR='1', DOTFILES_CI_ISOLATED='1')
+    assert len(lines) == 2 and lines[1].startswith('paru '), lines
+    lines, _ = run('install', DOTFILES_CI_ISOLATED='1')
+    assert lines[-1].endswith('-- i3lock-color'), lines
+    lines, _ = run('upgrade-packages', DOTFILES_CI_ISOLATED='1')
+    assert lines[-1].endswith('-- i3lock-color rofi-greenclip'), lines
+    lines, _ = run('install-optional', DOTFILES_CI_ISOLATED='1')
+    assert lines[-1].endswith('-- gyazo google-chrome'), lines
+    lines, _ = run('upgrade-packages', DOTFILES_CI_ISOLATED='1')
+    assert lines[-1].endswith('-- i3lock-color rofi-greenclip gyazo google-chrome'), lines
+    lines, _ = run('install-optional', os_name='Darwin', distro='unknown', fail=True)
+    assert not lines
+    print('[PASS] AUR failure, idempotence, explicit optional install, managed upgrades and platform guard')
     lines, _ = run('bootstrap', fail=True, FAIL_MISE='install')
     assert any('mise install' in x for x in lines) and not any('mise run common' in x or 'check arch' in x for x in lines)
     print('[PASS] Runtime install failure stops subsequent tasks and check')

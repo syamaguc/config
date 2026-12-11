@@ -1,7 +1,10 @@
 # EDIT HERE: Arch-specific requirements. Do not launch desktop services in CI.
-REQUIRED_COMMANDS=(alacritty i3 i3-msg polybar picom conky dunst dunstctl rofi feh notify-send nm-applet fcitx5 scrot i3lock xss-lock xclip xset xrdb xmodmap xrandr xprop pavucontrol checkupdates paccache pacdiff xdg-open)
+REQUIRED_COMMANDS=(alacritty i3 i3-msg polybar picom conky dunst dunstctl rofi feh notify-send nm-applet fcitx5 scrot i3lock greenclip paru xss-lock xclip xset xrdb xmodmap xrandr xprop pavucontrol checkupdates paccache pacdiff xdg-open)
 run_platform_checks() {
     section 'Arch Linux'
+    check 'paru executable works' paru --version
+    check 'i3lock-color installed' pacman -Q i3lock-color
+    check 'rofi-greenclip installed' pacman -Q rofi-greenclip
     check 'i3 configuration' i3 -C -c "$HOME/.config/i3/config"
     check 'System Python i3ipc' /usr/bin/python3 -c 'import i3ipc'
     check 'Autotiling CLI' "$HOME/bin/autotiling" --help

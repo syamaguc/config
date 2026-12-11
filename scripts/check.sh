@@ -34,14 +34,15 @@ check_packages() {
         brew_call bundle check --no-upgrade --file="$ROOT/pkg/Brewfile"
         return $?
     fi
-    manifest=$(package_manifest "$platform") || return 1
-    raw=$(read_package_list "$manifest") || return 1
-    [[ -n $raw ]] || return 1
-    while IFS= read -r pkg; do
-        if ! pacman -Q -- "$pkg" >/dev/null 2>&1; then
-            printf 'Missing package: %s\n' "$pkg"; failed=1
-        fi
-    done <<< "$raw"
+    for manifest in "$(package_manifest "$platform")" "$(aur_manifest required)"; do
+        raw=$(read_package_list "$manifest") || return 1
+        [[ -n $raw ]] || return 1
+        while IFS= read -r pkg; do
+            if ! pacman -Q -- "$pkg" >/dev/null 2>&1; then
+                printf 'Missing package: %s\n' "$pkg"; failed=1
+            fi
+        done <<< "$raw"
+    done
     return "$failed"
 }
 # Use Stow itself to compute expected links, and Python's realpath to support BSD

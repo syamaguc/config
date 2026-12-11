@@ -49,7 +49,7 @@ make bootstrap
 
 Alacritty の Homebrew cask は無効化されているため、信頼できる公式配布元から手動導入する。設定はリンクされる。導入後は `make check STRICT_DESKTOP=1` で実行ファイルも必須にできる。Firefox は通常の Applications に存在すれば既存インストールを尊重し、存在しなければ Brewfile から導入する（既存 Firefox の更新はアプリ側で管理）。
 
-新規環境でも GUI サービス、SIP、アクセシビリティ、AquaSKK、システム設定の変更は自動で行わない。Neovim の LazyVim プラグインは初回起動時に導入される。必要なら `:Lazy restore` を実行する。CI では `make test-nvim` でコピーした設定に対する実プラグイン試験も行う。Copilot 等の認証は手動。
+新規環境でも GUI サービス、SIP、アクセシビリティ、AquaSKK、システム設定の変更は自動で行わない。Neovim の LazyVim プラグインは初回起動時に導入される。必要なら `:Lazy restore` を実行する。CI は Neovim の実行ファイル、provider、必要ランタイム、Lua/JSON 構文まで検査する。`make test-nvim` は任意のネットワーク診断（CI 対象外）。Copilot 等の認証は手動。
 
 ## 既存PC
 
@@ -62,12 +62,14 @@ make update
 
 `make update` はリンクの競合を先に調べ、成功した場合だけパッケージ導入・再リンク・mise 本体更新・ランタイム導入/更新・検査を順番に行う。Stow や設定ファイルに競合があれば停止する。全体のトランザクションや自動ロールバックはないので、途中で失敗した場合はエラーの工程を解決して再実行する。
 
-- Arch の `make install` / `make update` は `pacman -Syu --needed`（システム全体の更新を含む）。CI 以外では確認あり。Arch の partial upgrade は行わない。
+- Arch の `make install` / `make update` は `pacman -Syu --needed`（システム全体の更新を含む）。CI 以外では確認あり。Arch の partial upgrade は行わない。公式更新後に paru（未導入・起動不能なら AUR から makepkg で構築）と必須 AUR の不足分を導入する。
+- AUR は第三者のビルド定義を使用する。実機では PKGBUILD 等を確認して承認する。隔離 CI のみ非対話・レビュー省略とする。AUR の現在のビルド定義や配布元に依存し、固定・監査済みではない。
+- `make install-optional` は公式更新・必須 AUR 導入後に任意 AUR を追加する。`make upgrade-packages` は必須 AUR と導入済みの任意 AUR を更新する。未登録の AUR は対象外。通常版 i3lock を導入しない。
 - macOS は `brew bundle install --no-upgrade` で未導入パッケージを追加する。既存の Brew パッケージの更新は `make upgrade-packages` で明示する。
 - mise は公式インストーラーを一時ディレクトリに展開し、新しいバイナリの `--version` が成功した後だけ置換する。旧バイナリは `~/.local/bin/mise.bak` に保存。必要なら `make mise-update MISE_VERSION=v2026.12.6` のように固定可能。パッケージ管理の symlink は上書きしない。
 - `mise upgrade --no-prune` は指定バージョン範囲内を更新し、旧ランタイムの自動削除を避ける。`latest` / `lts` は固定ではないため完全な再現性を保証しない。
 - TPM、Zsh plugins、pynvim は不足分を導入する。既存のプラグインや LazyVim のロックを自動で一括更新しない。
-- AUR パッケージ、OS 設定、Git の pull/commit/push、サービス起動、秘密情報の移行は別作業。
+- OS 設定、Git の pull/commit/push、サービス起動、秘密情報の移行は別作業。
 
 ### 設定のみ変更したい場合
 
@@ -94,7 +96,8 @@ Ubuntu の未完成分岐は今回の対象外とし、変更系コマンドは�
 | `make show` | OS・arch・profile・Stow 対象 |
 | `make bootstrap` | 初回構築の一括処理 |
 | `make update` | 既存環境の更新の一括処理 |
-| `make install` | OS パッケージ導入（Arch は -Syu） |
+| `make install` | OS パッケージ導入（Arch は -Syu + 必須 AUR） |
+| `make install-optional` | Arch の任意 AUR 導入（公式更新を含む） |
 | `make upgrade-packages` | OS パッケージの明示的更新 |
 | `make plan` / `make plan-update` | Stow dry run |
 | `make link` / `make relink` | Link / restow（事前検査付き） |
@@ -104,7 +107,7 @@ Ubuntu の未完成分岐は今回の対象外とし、変更系コマンドは�
 | `make check` | パッケージ、リンク、ランタイム、構文、smoke |
 | `make test-contract` | オフライン、モックによる制御フロー試験（Python/Bash/Make） |
 | `make test` | 実ツールを利用する共通の静的・smoke test |
-| `make test-nvim` | ネットワークを利用する隔離 Neovim プラグイン試験 |
+| `make test-nvim` | 任意の隔離 Neovim プラグイン診断（CI 対象外） |
 | `make unlink` / `make fclean` | 選択プロファイルのリンク解除のみ |
 
 `make check` は静的テスト用 PyYAML を uv キャッシュに導入する場合がある。`make test-nvim` は別の HOME、XDG、コピー設定を使用し、プラグインをダウンロードする。実際のユーザー辞書や Lazy ロックは変更しない。Neovim の各実行は独立したプロセスグループで管理し、終了後に残った子プロセスを停止してから一時ディレクトリを削除する。削除は最大10回試行し、最終的な失敗を無視しない。
@@ -128,7 +131,8 @@ Mac は GitHub の既存 VM イメージを使うので OS パッケージが完
 - `make relink` → 追加・削除、再リンク、無関係なファイルの保存（Stow fixture）
 - Arch ThinkPad 追加プロファイルと解除、Mac では不正な ThinkPad profile を拒否
 - `make unlink` / `make link`、最後に `make check`
-- 実際の Neovim プラグインをロックから復元し、provider・Denops・SKK・辞書移行・補完ソースを隔離環境で検査
+- Arch は必須 AUR を実際に導入し、pacman DB とコマンドを検査（ロック画面の動作は実機確認）
+- Neovim は実行ファイル、provider、必要ランタイムと設定構文を検査。プラグイン取得、lock 一致、Denops/SKK の実動作は任意診断・実機確認に分離
 - 追跡対象ファイルがテスト中に変更されていないことを `git diff` で確認
 
 ### 手動確認（CI では保証しない）
