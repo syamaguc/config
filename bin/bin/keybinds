@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""Read-only keybinding reference for syamaguc/config (Python 3.11+)."""
+import argparse
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tomllib
+
+HOME = Path.home()
+XDG = Path(os.environ.get('XDG_CONFIG_HOME', HOME / '.config'))
+REPO = Path(os.environ.get('DOTFILES_ROOT', HOME / 'config'))
+MAC = platform.system() == 'Darwin'
+APPS = ('i3', 'alacritty', 'firefox', 'nvim', 'tmux', 'skhd')
+rows = []
+
+
+def note(msg):
+    print(f'keybinds: {msg}', file=sys.stderr)
+
+
+def add(app, key, mode, action, source):
+    def clean(v):
+        return str(v).replace('\t', ' ').replace('\r', ' ').replace('\n', ' ')
+    rows.append(tuple(map(clean, (app, key, mode, action, source))))
+
+
+def find(*paths):
+    for p in paths:
+        if p.is_file():
+            return p
+    raise FileNotFoundError(', '.join(map(str, paths)))
+
+
+def cmd(*args):
+    return subprocess.run(args, text=True, capture_output=True, check=True, timeout=8).stdout
+
+
+def i3(live=False):
+    p = find(XDG/'i3/config', HOME/'.i3/config', REPO/'i3/.config/i3/config')
+    data, src = p.read_text(), str(p)
+    if live:
+        try:
+            data, src = json.loads(cmd('i3-msg', '-t', 'get_config'))['config'], 'i3 IPC config'
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
+            note(f'i3 IPC unavailable; using file ({e})')
+    variables = {}
+    mode = 'default'
+    def expand(s):
+        return re.sub(r'\$[\w]+', lambda m: variables.get(m[0], m[0]), s)
+    for raw in data.splitlines():
+        s = raw.strip()
+        if not s or s.startswith('#'):
+            continue
+        m = re.match(r'set\s+(\$\w+)\s+(.+)', s)
+        if m:
+            variables[m[1]] = expand(m[2]).strip('"')
+            continue
+        if s.startswith('include '):
+            note('i3 include is not expanded by file parser; use i3-msg to inspect included files')
+        m = re.match(r'mode\s+(.+?)\s*\{$', s)
+        if m:
+            mode = expand(m[1]).strip('"')
+            continue
+        if s == '}':
+            mode = 'default'
+            continue
+        m = re.match(r'(bindsym|bindcode)\s+((?:--\S+\s+)*)(\S+)\s+(.+)', s)
+        if m:
+            key = expand(m[3]).replace('Mod4', 'Super').replace('Mod1', 'Alt')
+            if m[1] == 'bindcode':
+                key = 'code:' + key
+            flags = m[2].strip()
+            add('i3', key, mode + (f' {flags}' if flags else ''), expand(m[4]), src)
+
+
+def alacritty():
+    p = find(XDG/'alacritty/alacritty.toml', HOME/'.alacritty.toml', REPO/'alacritty/.config/alacritty/alacritty.toml')
+    visited = set()
+    def read(path):
+        path = path.expanduser()
+        if path.resolve() in visited:
+            return
+        visited.add(path.resolve())
+        if not path.is_file():
+            note(f'Alacritty import missing: {path}')
+            return
+        with path.open('rb') as f:
+            d = tomllib.load(f)
+        for name in d.get('general', {}).get('import', d.get('import', [])):
+            q = Path(name).expanduser()
+            if not q.is_absolute():
+                q = path.parent / q
+            # If reading repository fallback, resolve matching sibling imports.
+            if not q.exists() and q.parent == XDG/'alacritty' and (path.parent/q.name).is_file():
+                q = path.parent/q.name
+            read(q)
+        for group in ('keyboard', 'mouse'):
+            bindings = d.get(group, {}).get('bindings', [])
+            if group == 'keyboard':
+                bindings += d.get('key_bindings', [])
+            for b in bindings:
+                key = '+'.join(filter(None, (b.get('mods', '').replace('Control', 'Ctrl').replace('|', '+'), str(b.get('key', b.get('mouse', '?'))))))
+                action = b.get('action', b.get('command', b.get('chars', '?')))
+                if not isinstance(action, str):
+                    action = json.dumps(action, ensure_ascii=False)
+                elif 'chars' in b and 'action' not in b:
+                    action = repr(action)
+                add('alacritty', key, b.get('mode', 'all'), action, str(path))
+    read(p)
+    note('Alacritty: explicit TOML bindings only; built-ins and override precedence are not evaluated')
+
+
+def firefox():
+    mod = 'Cmd' if MAC else 'Ctrl'
+    defaults = [('C','Copy'),('V','Paste'),('Shift+V','Paste plain text'),('X','Cut'),('A','Select all'),('Z','Undo'),('L','Address bar'),('R','Reload'),('Shift+R','Hard reload'),('T','New tab'),('W','Close tab'),('Shift+T','Reopen closed tab'),('F','Find in page'),('N','New window'),('Shift+P','Private window'),('D','Bookmark page'),('P','Print'),('+','Zoom in'),('-','Zoom out'),('0','Reset zoom')]
+    for key, action in defaults:
+        add('firefox', mod+'+'+key, 'standard', action, 'Firefox defaults (reference)')
+    for key, action in [('Ctrl+Tab','Next/recent tab'),('Ctrl+Shift+Tab','Previous tab'),('F6','Address bar / focus cycle'),('F12','Developer tools')]:
+        add('firefox', key, 'standard', action, 'Firefox defaults (reference)')
+    for key, action in [('1–8','Select tab'),('9','Last tab')]:
+        add('firefox', ('Cmd' if MAC else 'Alt')+'+'+key, 'standard', action, 'Firefox defaults (reference)')
+    for key, action in [('Left','Back'),('Right','Forward')]:
+        add('firefox', ('Cmd' if MAC else 'Alt')+'+'+key, 'standard', action, 'Firefox defaults (reference)')
+    if MAC:
+        p = XDG/'karabiner/karabiner.json'
+        if p.is_file():
+            d = json.loads(p.read_text())
+            for profile in d.get('profiles', []):
+                if not profile.get('selected'):
+                    continue
+                for rule in profile.get('complex_modifications', {}).get('rules', []):
+                    for m in rule.get('manipulators', []):
+                        if not any(c.get('type') == 'frontmost_application_if' and any('firefox' in x.lower() for x in c.get('bundle_identifiers', [])) for c in m.get('conditions', [])):
+                            continue
+                        src = m.get('from', {})
+                        def k(obj, mods):
+                            return '+'.join([*mods, obj.get('key_code', '?')])
+                        add('firefox', k(src, src.get('modifiers', {}).get('mandatory', [])), 'Karabiner rule', ' → '.join(k(t,t.get('modifiers', [])) for t in m.get('to', [])), str(p))
+        else:
+            note('Firefox: no active Karabiner JSON found')
+    note('Firefox: profile overrides and extension shortcuts are not read; check about:keyboard and about:addons')
+
+
+def tmux(live=False):
+    if live:
+        try:
+            prefix = cmd('tmux', 'show-options', '-gv', 'prefix').strip()
+            data = cmd('tmux', 'list-keys')
+            parse_tmux(data, prefix, 'running tmux server')
+            return
+        except (OSError, subprocess.SubprocessError) as e:
+            note(f'tmux server unavailable; using file ({e})')
+    p = find(HOME/'.tmux.conf', XDG/'tmux/tmux.conf', REPO/'tmux/.tmux.conf')
+    data = p.read_text()
+    m = re.search(r'^\s*set(?:-option)?\s+-g\s+prefix\s+(\S+)', data, re.M)
+    parse_tmux(data, m[1] if m else 'C-b', str(p))
+    note('tmux: explicit bind commands only; --live includes server defaults and loaded plugins')
+
+
+def parse_tmux(data, prefix, source):
+    add('tmux', prefix, 'prefix', 'Prefix key', source)
+    for raw in data.splitlines():
+        if not re.match(r'^\s*bind(?:-key)?\s', raw):
+            continue
+        try:
+            parts = shlex.split(raw, comments=False)
+        except ValueError:
+            note(f'tmux: could not parse {raw}')
+            continue
+        table = 'prefix'
+        repeat = False
+        i = 1
+        while i < len(parts) and parts[i].startswith('-') and parts[i] != '-':
+            flag = parts[i]; i += 1
+            if flag in ('-T', '-N') and i < len(parts):
+                if flag == '-T': table = parts[i]
+                i += 1
+            elif flag == '-n': table = 'root'
+            elif flag == '-r': repeat = True
+            elif flag == '--': break
+        if i >= len(parts)-1:
+            continue
+        key = parts[i]
+        if table == 'prefix': key = prefix+' '+key
+        add('tmux', key, table+(' (repeat)' if repeat else ''), ' '.join(parts[i+1:]), source)
+
+
+def nvim(server=None):
+    if server:
+        # Only query an already-running editor, never start plugins or install them.
+        expr = 'luaeval("(function() local out={} for _,m in ipairs({\'n\',\'i\',\'v\',\'x\',\'s\',\'o\',\'c\',\'t\'}) do for _,scope in ipairs({0,1}) do local maps=scope==0 and vim.api.nvim_get_keymap(m) or vim.api.nvim_buf_get_keymap(0,m) for _,k in ipairs(maps) do table.insert(out,{mode=m,scope=scope,lhs=k.lhs,desc=k.desc or k.rhs or \'<Lua callback>\'}) end end end return vim.json.encode(out) end)()")'
+        try:
+            for item in json.loads(cmd('nvim','--server',server,'--remote-expr',expr)):
+                add('nvim',item['lhs'],item['mode']+(' buffer' if item['scope'] else ' global'),item['desc'],'running Neovim')
+            return
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
+            note(f'Neovim server query failed; using reference ({e})')
+    readme = REPO/'README.md'
+    if readme.is_file():
+        section = re.search(r'^### Neovim\s*\n(.*?)(?=^### |\Z)', readme.read_text(), re.M|re.S)
+        if section:
+            for line in section[1].splitlines():
+                if line.startswith('| `'):
+                    # Escaped pipes belong to the key cell.
+                    cells = re.split(r'(?<!\\)\|',line)
+                    if len(cells)>=4:
+                        add('nvim', cells[1].strip().replace('`','').replace('\\|','|'), 'reference',cells[2].strip().replace('`',''), str(readme))
+    p = XDG/'nvim/lua/config/keymaps.lua'
+    if not p.is_file(): p = REPO/'nvim/.config/nvim/lua/config/keymaps.lua'
+    if p.is_file():
+        for m in re.finditer(r'vim\.keymap\.set\(\s*["\']([^"\']+)["\']\s*,\s*["\']([^"\']+)["\']\s*,(.*?)(?=\nvim\.keymap\.set\(|\Z)',p.read_text(),re.S):
+            desc = re.search(r'desc\s*=\s*["\']([^"\']+)',m[3])
+            add('nvim',m[2],m[1],desc[1] if desc else m[3].splitlines()[0].strip(),str(p))
+    if not any(r[0]=='nvim' for r in rows):
+        add('nvim','<leader>sk','LazyVim reference','Search keymaps','LazyVim')
+    note('Neovim: README and simple custom mappings only; --server queries loaded global/current-buffer maps, not unloaded lazy mappings')
+
+
+def skhd():
+    p = find(HOME/'.skhdrc', XDG/'skhd/skhdrc', REPO/'skhd/.skhdrc')
+    data = re.sub(r'\\\n\s*',' ',p.read_text())
+    for line in data.splitlines():
+        s = line.strip()
+        if not s or s.startswith(('#','::')): continue
+        m = re.match(r'(.+?)\s+([:;])\s*(.+)',s)
+        if m: add('skhd',m[1],'binding',('mode ' if m[2]==';' else '')+m[3],str(p))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('app', choices=('all',*APPS), nargs='?', default='all')
+    parser.add_argument('query', nargs='?', default='', help='case-insensitive search in key, mode, action or source')
+    parser.add_argument('--live',action='store_true',help='query running i3/tmux, and Neovim if NVIM is set')
+    parser.add_argument('--server',help='Neovim server socket (implies live Neovim query)')
+    parser.add_argument('--fzf',action='store_true',help='interactively filter and select (requires fzf)')
+    parser.add_argument('--source',action='store_true',help='include source column')
+    args = parser.parse_args()
+    apps = (('skhd' if MAC else 'i3'),'alacritty','firefox','nvim','tmux') if args.app=='all' else (args.app,)
+    failures = 0
+    for app in apps:
+        try:
+            if app in ('i3','tmux'): globals()[app](args.live)
+            elif app=='nvim': nvim(args.server or (os.environ.get('NVIM') if args.live else None))
+            else: globals()[app]()
+        except (OSError,ValueError,KeyError,TypeError) as e:
+            note(f'{app}: {e}'); failures += 1
+    q = args.query.casefold()
+    selected = [r for r in rows if q in ' '.join(r).casefold()]
+    lines = ['\t'.join(r if args.source else r[:4]) for r in selected]
+    if not lines:
+        note('no matching bindings'); return 1
+    if args.fzf:
+        if not shutil.which('fzf'):
+            note('fzf is not installed'); return 1
+        return subprocess.run(['fzf','--layout=reverse','--prompt=keybinds> ','--delimiter=\t','--with-nth=1..'],input='\n'.join(lines)+'\n',text=True).returncode
+    print('\n'.join(lines))
+    return int(bool(failures) and args.app != 'all')
+
+
+if __name__=='__main__':
+    try:
+        raise SystemExit(main())
+    except BrokenPipeError:
+        # A downstream pager/head may intentionally close the pipe.
+        sys.stdout = open(os.devnull,'w')

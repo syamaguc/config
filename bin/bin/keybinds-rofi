@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+app="${1:-all}"
+
+"$HOME/bin/keybinds" "$app" | /usr/bin/rofi \
+  -dmenu \
+  -i \
+  -no-custom \
+  -p "Keybindings" \
+  -matching fuzzy \
+  -theme-str 'window { width: 70%; } listview { lines: 18; columns: 1; }' \
+  >/dev/null

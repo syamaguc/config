@@ -95,6 +95,8 @@ bindsym $superL+Shift+7 move container to workspace $ws7; workspace $ws7
 # ==================================== #
 # => Key bindings
 # ==================================== #
+# Keybinding finder
+bindsym --release $altL+space exec $HOME/bin/keybinds-rofi
 
 # i3-lock
 #bindsym $superL+Shift+z exec bash $HOME/bin/i3-lock.sh
