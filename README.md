@@ -50,6 +50,8 @@ make update
 | [`scripts/`](scripts/) | 構築・検査・CI          |
 | [`bin/`](bin/)         | 個人用コマンド          |
 
+Stow の管理対象は Makefile に定義する。`firefox/` はプロファイル単位の [手動導入](firefox/README.md)、`gh/` は必要に応じて手動適用する設定。`scripts/` と `pkg/` は Stow パッケージではない。
+
 ## Keybindings
 
 `Leader` = `Space` (Neovim)、`Prefix` = `Ctrl+a` (tmux)。複数のキーを空白で区切った表記は順番に入力する。
@@ -133,6 +135,6 @@ Mac の UI は `bin/bin/choose-menu`、Maccy の設定は `scripts/maccy.sh` で
 
 ## CI
 
-[GitHub Actions](https://github.com/syamaguc/config/actions) で Arch Linux (x86_64) / macOS (ARM64) の初期構築・更新・Neovim を検査。Intel Mac は現在 CI 対象外。GUI・音声・実機固有の機能は手動確認する。
+[GitHub Actions](https://github.com/syamaguc/config/actions) で Arch Linux (x86_64) / macOS (ARM64) の初期構築・更新・Neovim の実行ファイル・provider・設定構文を検査。プラグインの実動作診断は `make test-nvim` で任意実行。Intel Mac は現在 CI 対象外。GUI・音声・実機固有の機能は手動確認する。
 
 詳細: [Bootstrap / Update / CI](README-BOOTSTRAP.md)

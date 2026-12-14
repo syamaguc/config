@@ -1,22 +1,6 @@
 # Bootstrap / Update / CI — Arch Linux・macOS
 
-ベース: `a22dbb82b15eb9f0f0976ee17de259d5c1de52f7`（2026-12-10 11:41 JST）。
-既存のアプリケーション設定とテストは上書きしない差分。README.md 本体は次回の整理まで維持する。
-
-## 適用（既存リポジトリ）
-
-ZIP を展開した場所から実行する。
-
-```sh
-bash bootstrap-cross-platform/apply.sh ~/config --check
-bash bootstrap-cross-platform/apply.sh ~/config
-cd ~/config
-make test-contract
-git status --short
-git diff
-```
-
-対象ファイルのベースからの変更・未コミット変更・未追跡ファイルとの衝突がある場合は停止する。変更前ファイルは `~/config-bootstrap-backup.XXXXXX/` に保存する。新規ファイルはバックアップに存在しない。直接コピーする場合も既存のファイルをバックアップし、差分を確認すること。コミット・push・インストールは自動実行しない。
+現行リポジトリの初期構築・更新・CI の運用手順。概要は [README.md](README.md)。
 
 ## 新規PC
 
@@ -50,6 +34,8 @@ make bootstrap
 Alacritty の Homebrew cask は無効化されているため、信頼できる公式配布元から手動導入する。設定はリンクされる。導入後は `make check STRICT_DESKTOP=1` で実行ファイルも必須にできる。Firefox は通常の Applications に存在すれば既存インストールを尊重し、存在しなければ Brewfile から導入する（既存 Firefox の更新はアプリ側で管理）。
 
 新規環境でも GUI サービス、SIP、アクセシビリティ、AquaSKK、システム設定の変更は自動で行わない。Neovim の LazyVim プラグインは初回起動時に導入される。必要なら `:Lazy restore` を実行する。CI は Neovim の実行ファイル、provider、必要ランタイム、Lua/JSON 構文まで検査する。`make test-nvim` は任意のネットワーク診断（CI 対象外）。Copilot 等の認証は手動。
+
+Firefox の UI は [個別の導入手順](firefox/README.md) に従う。Mac 実機で Maccy の設定を適用する場合は `make macos-desktop`。Karabiner のルール有効化・ログイン時起動・アクセシビリティ権限・OS ショートカットの競合解除は手動。
 
 ## 既存PC
 
@@ -87,7 +73,7 @@ make check
 
 削除する Stow パッケージやプロファイルは、定義やディレクトリを消す前に明示的に unlink する。例: `make unlink PROFILE=thinkpad` → `make link PROFILE=default`。repo 移動・削除済みパッケージ・他の Stow ルートへのリンクを自動で掃除しない。独立した Make の同時実行は避ける。
 
-Ubuntu の未完成分岐は今回の対象外とし、変更系コマンドは明示的に拒否する。ファイルは削除しない。XDG_CONFIG_HOME は現在の Stow 構成に合わせて `$HOME/.config` を前提とする。異なる場合は先に手動移行する。
+Arch Linux と macOS 以外は構築・変更コマンドの対象外。XDG_CONFIG_HOME は現在の Stow 構成に合わせて `$HOME/.config` を前提とする。異なる場合は先に手動移行する。
 
 ## コマンド一覧
 
@@ -108,13 +94,14 @@ Ubuntu の未完成分岐は今回の対象外とし、変更系コマンドは�
 | `make test-contract` | オフライン、モックによる制御フロー試験（Python/Bash/Make） |
 | `make test` | 実ツールを利用する共通の静的・smoke test |
 | `make test-nvim` | 任意の隔離 Neovim プラグイン診断（CI 対象外） |
+| `make macos-desktop` | Mac 実機で Maccy の設定を明示適用 |
 | `make unlink` / `make fclean` | 選択プロファイルのリンク解除のみ |
 
 `make check` は静的テスト用 PyYAML を uv キャッシュに導入する場合がある。`make test-nvim` は別の HOME、XDG、コピー設定を使用し、プラグインをダウンロードする。実際のユーザー辞書や Lazy ロックは変更しない。Neovim の各実行は独立したプロセスグループで管理し、終了後に残った子プロセスを停止してから一時ディレクトリを削除する。削除は最大10回試行し、最終的な失敗を無視しない。
 
 ## GitHub Actions
 
-`push main` / PR / workflow_dispatch / 毎週月曜09:00 JST。既存の workflow ファイルを置き換える。ジョブ:
+`push main` / PR / workflow_dispatch / 毎週月曜09:00 JST。ジョブ:
 
 1. Ubuntu: actionlint、オフライン Make contract tests。
 2. Arch Linux: `archlinux:base-devel` のクリーン Docker コンテナ、一般ユーザー。
@@ -133,7 +120,7 @@ Mac は GitHub の既存 VM イメージを使うので OS パッケージが完
 - `make unlink` / `make link`、最後に `make check`
 - Arch は必須 AUR を実際に導入し、pacman DB とコマンドを検査（ロック画面の動作は実機確認）
 - Neovim は実行ファイル、provider、必要ランタイムと設定構文を検査。プラグイン取得、lock 一致、Denops/SKK の実動作は任意診断・実機確認に分離
-- 追跡対象ファイルがテスト中に変更されていないことを `git diff` で確認
+- テスト中に追跡対象・未追跡ファイルが増減または変更されていないことを `git status --porcelain --untracked-files=all` で確認
 
 ### 手動確認（CI では保証しない）
 

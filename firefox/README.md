@@ -25,8 +25,9 @@ Firefox を再起動。横幅 850 CSS px 以上の横タブ環境ではタブと
 
 ## 操作
 
-- URL入力: Mac 右 Cmd+L / Linux Ctrl+L（左Cmd+Lは既存skhdと競合）。F6も利用可。
-- タブ: Cmd/Ctrl+T, Cmd/Ctrl+W, Ctrl+Tab。
+- URL入力: Linux Ctrl+L / Mac Ctrl+L（Karabiner の Firefox ルール有効時）。Mac の標準操作は Cmd+L だが左Cmdはskhdと競合するため、右Cmd+L または F6 も利用可。
+- タブ: Ctrl+T, Ctrl+W, Ctrl+Tab（Mac の Ctrl+T/W は Karabiner 有効時。未設定時は Cmd+T/W）。
+- Mac の Karabiner asset は Makefile でリンクされるが、Karabiner-Elements でルールの有効化が必要。`~/bin/keybinds firefox --source` で有効な変換を確認できる。
 - 拡張機能は Firefox のパズルアイコンから管理。必要なものをピン留め。
 
 ## 安全モード（URLバー常時表示）

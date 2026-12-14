@@ -4,7 +4,6 @@ if (( $+commands[dircolors] )); then
 fi
 
 alias ls='ls --color=auto'
-alias ls='ls --color=auto'
 alias free='free -m'
 if (( $+commands[xclip] )); then
     alias copy='xclip -selection clipboard'
