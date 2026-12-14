@@ -54,6 +54,10 @@ make update
 
 Stow の管理対象は Makefile に定義する。`firefox/` と `maccy/` は Stow 管理外のアプリ固有設定。適用は `make apply-firefox` / `make apply-maccy` で明示する。Firefox の詳細は [個別の導入手順](firefox/README.md)。`scripts/` と `pkg/` は Stow パッケージではない。
 
+### Fonts
+
+JetBrainsMono Nerd Font に統一。Arch は Source Han Sans JP・Liberation・Noto Color Emoji を追加し、macOS は OS 標準の日本語・絵文字フォントを利用する。旧フォント（Hack Nerd Font / Noto Sans CJK など）は `make update` で新フォントを導入してから、個別にアンインストールする。パッケージ一覧からの削除だけでは既存環境から削除されない。
+
 ## Keybindings
 
 `Leader` = `Space` (Neovim)、`Prefix` = `Ctrl+a` (tmux)。複数のキーを空白で区切った表記は順番に入力する。

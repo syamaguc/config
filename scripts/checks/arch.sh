@@ -1,5 +1,6 @@
 # EDIT HERE: Arch-specific requirements. Do not launch desktop services in CI.
-REQUIRED_COMMANDS=(alacritty i3 i3-msg polybar picom conky dunst dunstctl rofi feh notify-send nm-applet fcitx5 scrot i3lock greenclip paru xss-lock xclip xset xrdb xmodmap xrandr xprop pavucontrol checkupdates paccache pacdiff xdg-open)
+REQUIRED_COMMANDS=(alacritty i3 i3-msg polybar picom conky dunst dunstctl rofi feh notify-send nm-applet fcitx5 scrot i3lock greenclip paru xss-lock xclip xset xrdb xmodmap xrandr xprop pavucontrol checkupdates paccache pacdiff xdg-open bluetoothctl blueman-manager wpctl pactl)
+REQUIRED_FONTS+=('Source Han Sans JP' 'Liberation Sans' 'Noto Color Emoji')
 run_platform_checks() {
     section 'Arch Linux'
     check 'paru executable works' paru --version

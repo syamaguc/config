@@ -9,6 +9,7 @@ printf '%s\n' "$@"
 MOCK
 cat > "$tmp/fc-list" <<'MOCK'
 #!/bin/bash
+[[ $# == 2 && $1 == -f && $2 == '%{postscriptname}\n' ]] || exit 1
 printf '%s\n' "${TEST_FONT:-other-font}"
 MOCK
 chmod +x "$tmp/choose" "$tmp/fc-list"

@@ -27,7 +27,7 @@ check_log() {
     return 0
 }
 skip() { printf '[SKIP] %s\n' "$*"; ((SKIPPED += 1)); return 0; }
-check_font() { font_list | grep -F -- "$1" >/dev/null; }
+check_font() { font_list | tr ',' '\n' | grep -Fx -- "$1" >/dev/null; }
 check_packages() {
     local manifest raw pkg failed=0
     if [[ $platform == macos ]]; then

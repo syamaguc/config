@@ -17,7 +17,7 @@ set $ws8 "8"
 set $ws9 "9"
 
 # set font
-font Hack Nerd Font 11
+font pango:JetBrainsMono Nerd Font 11
 
 # ==================================== #
 # => Startup Applications
@@ -105,7 +105,7 @@ bindsym $superL+Shift+r exec --no-startup-id i3-msg restart && notify-send -a "i
 bindsym $superL+Return exec alacritty
 
 # Application launcher (Rofi)
-bindsym $superL+space exec rofi -lines 12 -padding 18 -width 60 -location 0 -show drun -sidebar-mode -columns 3 -font 'Hack Nerd Font 18'
+bindsym $superL+space exec rofi -lines 12 -padding 18 -width 60 -location 0 -show drun -sidebar-mode -columns 3 -font 'JetBrainsMono Nerd Font 18'
 # Window switcher
 bindsym $superL+Tab exec --no-startup-id rofi -show window
 

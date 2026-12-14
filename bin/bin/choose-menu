@@ -7,7 +7,7 @@ command -v choose >/dev/null || { echo 'choose-menu: install choose-gui' >&2; ex
 
 font=JetBrainsMonoNFM-Regular
 # An invalid NSFont produces zero-height rows in choose.
-if ! command -v fc-list >/dev/null || ! fc-list : postscriptname | grep -Fx "$font" >/dev/null; then
+if ! command -v fc-list >/dev/null || ! fc-list -f '%{postscriptname}\n' | grep -Fx "$font" >/dev/null; then
   font=Menlo
 fi
 

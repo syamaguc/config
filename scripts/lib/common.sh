@@ -36,8 +36,8 @@ brew_call() {
 }
 font_list() {
     if [[ ${CI:-} == true && -n ${DOTFILES_CI_BREW_HOME:-} ]]; then
-        HOME="$DOTFILES_CI_BREW_HOME" fc-list : family
+        HOME="$DOTFILES_CI_BREW_HOME" fc-list -f '%{family}\n'
     else
-        fc-list : family
+        fc-list -f '%{family}\n'
     fi
 }

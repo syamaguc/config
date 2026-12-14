@@ -43,7 +43,7 @@
     # => Text
     # ==================================== #
 
-    font = Hack Nerd Font 14
+    font = JetBrainsMono Nerd Font 14
 
     line_height = 4
     markup = full

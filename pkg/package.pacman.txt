@@ -9,13 +9,10 @@ pacman-contrib
 reflector
 stow
 tree
-unzip
-wget
 # Development / shell
 ghq
 lazygit
 bat
-bc
 fzf
 git-lfs
 jq
@@ -24,8 +21,9 @@ tree-sitter-cli
 python
 ripgrep
 tmux
-vim
 zsh
+unzip
+wget
 # X11 / desktop
 alacritty
 conky
@@ -48,33 +46,35 @@ xorg-xauth
 xorg-xinit
 xorg-xmodmap
 xorg-xrandr
+xorg-xprop
 xorg-xrdb
 xorg-xset
 xss-lock
 # Network
 networkmanager
 network-manager-applet
+# Bluetooth
+bluez
+bluez-utils
+blueman
 # Audio
 alsa-utils
 pavucontrol
 pipewire
-pipewire-audio
 pipewire-pulse
 pipewire-alsa
 wireplumber
 # Japanese input
 fcitx5
-fcitx5-config-qt
+fcitx5-configtool
 fcitx5-gtk
 fcitx5-qt
 fcitx5-skk
-skk-jisyo
 # Fonts
-noto-fonts
-noto-fonts-cjk
-noto-fonts-emoji
-ttf-hack-nerd
 ttf-jetbrains-mono-nerd
+ttf-liberation
+adobe-source-han-sans-jp-fonts
+noto-fonts-emoji
 # Optional previews/tools
 # chafa
 # poppler
