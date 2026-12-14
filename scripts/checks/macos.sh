@@ -1,5 +1,5 @@
 # EDIT HERE: macOS-specific requirements.
-REQUIRED_COMMANDS=(brew yabai skhd sketchybar SwitchAudioSource pbcopy pbpaste)
+REQUIRED_COMMANDS=(brew yabai skhd sketchybar SwitchAudioSource pbcopy pbpaste choose)
 alacritty_path() {
     if command -v alacritty >/dev/null 2>&1; then command -v alacritty
     elif [[ -x /Applications/Alacritty.app/Contents/MacOS/alacritty ]]; then printf '%s\n' /Applications/Alacritty.app/Contents/MacOS/alacritty
@@ -28,5 +28,6 @@ run_platform_checks() {
     else
         skip 'Alacritty is not installed (disabled Homebrew cask; manual install required).'
     fi
+    skip 'Maccy preferences and GUI launch are manual (make macos-desktop).'
     skip 'SIP, Accessibility, hotkeys, AquaSKK, SketchyBar rendering, clipboard and sound require a logged-in desktop.'
 }

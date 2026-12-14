@@ -31,6 +31,7 @@ make update
 | `make relink`    | 設定の再リンク                                        |
 | `make check`     | 環境・設定・共通スモークテスト                        |
 | `make help`      | その他のコマンド                                      |
+| `make macos-desktop` | Maccy の設定を明示適用（macOS の実機のみ） |
 
 総合テスト：`make check && make test-contract`
 
@@ -52,6 +53,21 @@ make update
 ## Keybindings
 
 `Leader` = `Space` (Neovim)、`Prefix` = `Ctrl+a` (tmux)。複数のキーを空白で区切った表記は順番に入力する。
+
+### Desktop (i3 / skhd)
+
+`Mod` = Linux Super / Mac 左 Cmd。以下の操作キーは両 OS 共通。
+
+| Key | Action | Linux / macOS |
+| --- | --- | --- |
+| `Mod+Space` | アプリ起動 | Rofi / choose-gui |
+| `Alt+Space` | キーバインド検索 | Rofi / choose-gui |
+| `Mod+Shift+Space` | クリップボード履歴 | Greenclip / Maccy |
+| `Alt+Shift+Q` | 電源メニュー | Rofi / choose-gui |
+
+Mac の UI は `bin/bin/choose-menu`、Maccy の設定は `scripts/maccy.sh` で管理する。`make bootstrap` / `make update` は GUI を起動しない。初回または設定変更時のみ、実機で `make macos-desktop` を実行する（Maccy を終了して設定を書き換え、再起動する。履歴上限は200件）。ログイン時起動、アクセシビリティ権限、機密アプリの除外は手動設定。Spotlight の Cmd+Space、スクリーンショット／Visual Intelligence の Cmd+Shift+Space は競合する場合に無効化する。
+
+`~/bin/keybinds firefox --source` で有効な Karabiner プロファイル由来のキーを確認できる。`--quiet` は案内だけを抑制し、警告・エラーは残す。複雑な条件付き変換や拡張機能のキー、OSの競合は自動評価しない。Karabiner の asset JSON は有効化前のテンプレートなので、実際の選択プロファイルを参照する。
 
 ### Neovim
 

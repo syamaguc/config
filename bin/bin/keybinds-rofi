@@ -3,7 +3,7 @@ set -euo pipefail
 
 app="${1:-all}"
 
-"$HOME/bin/keybinds" "$app" | /usr/bin/rofi \
+"$HOME/bin/keybinds" --quiet "$app" | /usr/bin/rofi \
   -dmenu \
   -i \
   -no-custom \

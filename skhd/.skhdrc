@@ -60,7 +60,7 @@ lcmd + shift - q : yabai -m window --close
 lcmd - space : $HOME/bin/launcher-mac
 
 # Keybinding finder
-lalt - space : $HOME/bin/keybinds | $HOME/bin/choose-menu -p "Keybindings" >/dev/null
+lalt - space : $HOME/bin/keybinds-mac
 
 # Clipboard history
 # Cmd+Shift+Space is managed by Maccy

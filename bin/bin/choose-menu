@@ -1,11 +1,14 @@
 #!/bin/bash
 set -euo pipefail
 
-exec /opt/homebrew/bin/choose \
-  -f "JetBrainsMonoNFM-Regular" \
-  -s 24 \
-  -n 12 \
-  -w 45 \
-  -c 7aa2f7 \
-  -b 414868 \
-  "$@"
+# skhd is launched outside the interactive shell; do not depend on .zshrc.
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+command -v choose >/dev/null || { echo 'choose-menu: install choose-gui' >&2; exit 127; }
+
+font=JetBrainsMonoNFM-Regular
+# An invalid NSFont produces zero-height rows in choose.
+if ! command -v fc-list >/dev/null || ! fc-list : postscriptname | grep -Fx "$font" >/dev/null; then
+  font=Menlo
+fi
+
+exec choose -f "$font" -s 24 -n 12 -w 45 -c 7aa2f7 -b 414868 "$@"

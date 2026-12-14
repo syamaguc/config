@@ -22,4 +22,6 @@ done
 for path in .env .env.local .venv/bin/python node_modules/package/index.js; do
   git -c core.excludesFile="$root/git/.gitignore_global" check-ignore -q -- "$path"
 done
+python3 "$root/scripts/tests/keybinds-test.py"
+bash "$root/scripts/tests/choose-menu-test.sh"
 printf 'CLI tools smoke checks passed.\n'

@@ -53,7 +53,7 @@ export MISE_VERSION STRICT_DESKTOP
 export XDG_CONFIG_HOME ?= $(HOME)/.config
 # One wrapper so dry-run, link, restow, unlink and verification share flags.
 STOW = bash "$(ROOT)/scripts/stow.sh" "$(ROOT)" "$(HOME)"
-.PHONY: show help supported writable bootstrap update install install-optional upgrade-packages plan plan-update link relink unlink fclean setup mise-update runtime-upgrade check test test-contract test-nvim
+.PHONY: show help supported writable bootstrap update install install-optional upgrade-packages plan plan-update link relink unlink fclean setup mise-update runtime-upgrade check test test-contract test-nvim macos-desktop
 show:
 	@printf '%s\n' "OS: $(UNAME_S) / $(DISTRO)" "Architecture: $(UNAME_M)" "Hostname: $(HOSTNAME)" "Platform: $(PLATFORM)" "Profile: $(PROFILE)" "Stow packages: $(STOW_PACKAGES)" "HOME: $(HOME)" "mise: $(MISE)"
 help:
@@ -70,6 +70,7 @@ help:
 	  'make check / test     Full environment check / isolated smoke tests' \
 	  'make test-contract    Offline Make control-flow tests (mocked commands)' \
 	  'make test-nvim        Optional networked Neovim plugin diagnostic (not CI)' \
+	  'make macos-desktop    Apply Maccy preferences (local macOS only)' \
 	  'make unlink           Remove only selected Stow links; fclean is an alias' \
 	  'PROFILE=auto|default|thinkpad STRICT_DESKTOP=0|1'
 supported:
@@ -123,3 +124,8 @@ test-contract:
 	@python3 "$(ROOT)/scripts/tests/bootstrap-contract.py"
 test-nvim: supported
 	@MISE_BIN="$(MISE)" bash "$(ROOT)/scripts/tests/nvim-smoke.sh"
+
+# GUI preferences are intentionally not part of bootstrap/update or CI.
+macos-desktop: writable
+	@test "$(PLATFORM)" = macos || { echo "macos-desktop requires macOS." >&2; exit 2; }
+	@bash "$(ROOT)/scripts/maccy.sh"

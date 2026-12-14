@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
+
+# Do not mask failures in keybinds with a GUI pipeline.
+rows=$("$HOME/bin/keybinds" --quiet "${1:-all}")
+[[ -n "$rows" ]] || exit 0
+printf '%s\n' "$rows" | "$HOME/bin/choose-menu" -p Keybindings >/dev/null

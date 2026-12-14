@@ -14,8 +14,6 @@ brew "wget"
 brew "stow"
 brew "fontconfig"
 brew "switchaudio-osx"
-brew "choose-gui"
-brew "maccy"
 # CLI tools
 brew "bat"
 brew "direnv"
@@ -40,10 +38,12 @@ brew "shfmt"
 brew "stylua"
 brew "prettier"
 # Desktop environment
+brew "choose-gui"
 brew "asmvik/formulae/yabai", trusted: true
 brew "asmvik/formulae/skhd", trusted: true
 brew "felixkratz/formulae/sketchybar", trusted: true
 # GUI
+cask "maccy"
 cask "alt-tab"
 cask "aquaskk"
 cask "karabiner-elements"

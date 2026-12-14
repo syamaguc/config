@@ -1,25 +1,41 @@
 #!/bin/bash
 set -euo pipefail
+shopt -s nullglob
 
-apps=$(
-  for dir in \
-    /Applications \
-    /Applications/Utilities \
-    /System/Applications \
-    /System/Applications/Utilities \
-    "$HOME/Applications"; do
-    [[ -d "$dir" ]] || continue
-    find "$dir" -maxdepth 1 -name '*.app' -prune
-  done |
-    sed 's|.*/||; s/\.app$//' |
-    sort -fu
-)
+# Keep paths, not just basenames; names can collide across application folders.
+apps=()
+labels=()
+app_count=0
+for dir in /Applications /Applications/Utilities /System/Applications /System/Applications/Utilities "$HOME/Applications"; do
+  for app in "$dir"/*.app; do
+    [[ -d "$app" && "$app" != *$'\n'* ]] || continue
+    apps+=("$app")
+    app_count=$((app_count + 1))
+  done
+done
+((app_count > 0)) || exit 0
 
-selected=$(
-  printf '%s\n' "$apps" |
-    "$HOME/bin/choose-menu" -p "Applications"
-) || exit 0
+for app in "${apps[@]}"; do
+  name=${app##*/}
+  name=${name%.app}
+  count=0
+  for other in "${apps[@]}"; do
+    [[ ${other##*/} != "${app##*/}" ]] || count=$((count + 1))
+  done
+  if ((count > 1)); then
+    labels+=("$name — ${app%/*}")
+  else
+    labels+=("$name")
+  fi
+done
 
+# Return the chosen label, then open the exact original application bundle.
+selected=$(printf '%s\n' "${labels[@]}" | "$HOME/bin/choose-menu" -p Applications) || exit 0
 [[ -n "$selected" ]] || exit 0
-
-open -a "$selected.app"
+for i in "${!labels[@]}"; do
+  if [[ ${labels[i]} == "$selected" ]]; then
+    exec /usr/bin/open "${apps[i]}"
+  fi
+done
+printf 'launcher-mac: unknown selection: %s\n' "$selected" >&2
+exit 1

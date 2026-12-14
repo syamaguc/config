@@ -18,10 +18,16 @@ REPO = Path(os.environ.get('DOTFILES_ROOT', HOME / 'config'))
 MAC = platform.system() == 'Darwin'
 APPS = ('i3', 'alacritty', 'firefox', 'nvim', 'tmux', 'skhd')
 rows = []
+QUIET = False
 
 
 def note(msg):
     print(f'keybinds: {msg}', file=sys.stderr)
+
+
+def info(msg):
+    if not QUIET:
+        note(msg)
 
 
 def add(app, key, mode, action, source):
@@ -113,92 +119,151 @@ def alacritty():
                     action = repr(action)
                 add('alacritty', key, b.get('mode', 'all'), action, str(path))
     read(p)
-    note('Alacritty: explicit TOML bindings only; built-ins and override precedence are not evaluated')
+    info('Alacritty: explicit TOML bindings only; built-ins and override precedence are not evaluated')
+
+
+FIREFOX_COMMON = (
+    ('C', 'Copy'), ('V', 'Paste'), ('Shift+V', 'Paste plain text'),
+    ('X', 'Cut'), ('A', 'Select all'), ('Z', 'Undo'), ('L', 'Address bar'),
+    ('R', 'Reload'), ('Shift+R', 'Hard reload'), ('T', 'New tab'),
+    ('W', 'Close tab'), ('Shift+T', 'Reopen closed tab'), ('F', 'Find in page'),
+    ('N', 'New window'), ('Shift+P', 'Private window'), ('D', 'Bookmark page'),
+    ('P', 'Print'), ('-', 'Zoom out'), ('0', 'Reset zoom'), ('O', 'Open file'),
+    ('S', 'Save page'),
+)
+FIREFOX_FIXED = (
+    ('Ctrl+Tab', 'Next/recent tab'), ('Ctrl+Shift+Tab', 'Previous tab'),
+    ('F6', 'Address bar / focus cycle'), ('F12', 'Developer tools'),
+)
+KARABINER_MODIFIERS = {
+    'control': 'Ctrl', 'command': 'Cmd', 'option': 'Alt', 'shift': 'Shift',
+}
+KARABINER_KEYS = {
+    'left_arrow': 'Left', 'right_arrow': 'Right', 'up_arrow': 'Up',
+    'down_arrow': 'Down', 'hyphen': '-', 'equal_sign': '=', 'spacebar': 'Space',
+    'escape': 'Escape', 'return_or_enter': 'Enter', 'tab': 'Tab',
+    'delete_or_backspace': 'Backspace',
+}
+
+
+def firefox_defaults(mac):
+    mod = 'Cmd' if mac else 'Ctrl'
+    tab_mod = 'Cmd' if mac else 'Alt'
+    shortcuts = [(f'{mod}+{key}', action) for key, action in FIREFOX_COMMON]
+    shortcuts.extend(FIREFOX_FIXED)
+    if mac:
+        shortcuts.extend((
+            ('Cmd+=', 'Zoom in'), ('Cmd+Shift+=', 'Zoom in'),
+            ('Cmd+Shift+Z', 'Redo'), ('Cmd+Shift+H', 'History sidebar'),
+            ('Cmd+Alt+C', 'Inspector'),
+        ))
+    else:
+        shortcuts.extend((('Ctrl++', 'Zoom in'), ('Ctrl+H', 'History sidebar')))
+    shortcuts.extend((f'{tab_mod}+{n}', f'Select tab {n}') for n in range(1, 9))
+    shortcuts.extend(((f'{tab_mod}+9', 'Last tab'), (f'{tab_mod}+Left', 'Back'),
+                      (f'{tab_mod}+Right', 'Forward')))
+    return shortcuts
+
+
+def karabiner_chord(event, modifiers, preserve_side=False):
+    """Normalize simple Karabiner events to the Firefox reference notation."""
+    key = event.get('key_code')
+    if not isinstance(key, str) or not key or not isinstance(modifiers, list):
+        return None
+    parts = set()
+    order = {name: i for i, name in enumerate(KARABINER_MODIFIERS)}
+    for modifier in modifiers:
+        if not isinstance(modifier, str):
+            return None
+        side = ''
+        if modifier.startswith(('left_', 'right_')):
+            side, modifier = modifier.split('_', 1)
+        if modifier not in KARABINER_MODIFIERS:
+            return None
+        label = KARABINER_MODIFIERS[modifier]
+        if side and preserve_side:
+            label = side[0].upper() + label
+        parts.add((order[modifier], label))
+    label = KARABINER_KEYS.get(key, key.upper() if len(key) == 1 or re.fullmatch(r'f\d+', key) else key)
+    return '+'.join([name for _, name in sorted(parts)] + [label])
+
+
+def firefox_remap(manipulator):
+    """Return a direct Firefox-only input/output pair, or None for unsupported rules."""
+    conditions = manipulator.get('conditions', [])
+    if manipulator.get('type') != 'basic' or len(conditions) != 1:
+        return None
+    condition = conditions[0]
+    if condition.get('type') != 'frontmost_application_if':
+        return None
+    if not any(re.search(pattern, 'org.mozilla.firefox')
+               for pattern in condition.get('bundle_identifiers', [])):
+        return None
+    src = manipulator.get('from', {})
+    targets = manipulator.get('to', [])
+    if len(targets) != 1 or any(manipulator.get(k) for k in (
+            'to_if_alone', 'to_if_held_down', 'to_after_key_up', 'to_delayed_action')):
+        return None
+    modifiers = src.get('modifiers', {})
+    if set(modifiers.get('optional', [])) - {'caps_lock'}:
+        return None
+    target = targets[0]
+    physical = karabiner_chord(src, modifiers.get('mandatory', []), preserve_side=True)
+    native = karabiner_chord(target, target.get('modifiers', []))
+    return (physical, native) if physical and native else None
+
+
+def read_firefox_remaps(path):
+    """Read the selected profile only; asset templates are not active rules."""
+    data = json.loads(path.read_text(encoding='utf-8'))
+    profile = next((p for p in data.get('profiles', []) if p.get('selected')), None)
+    if profile is None:
+        note('Firefox: no selected Karabiner profile; showing native defaults')
+        return {}
+    mapped = {}
+    for rule in profile.get('complex_modifications', {}).get('rules', []):
+        for manipulator in rule.get('manipulators', []):
+            try:
+                pair = firefox_remap(manipulator)
+            except (TypeError, AttributeError, ValueError, re.error) as exc:
+                note(f'Firefox: invalid Karabiner rule ignored ({exc})')
+                continue
+            if pair:
+                mapped.setdefault(*pair)  # first matching supported rule wins
+    if not mapped:
+        note('Firefox: no supported active Karabiner rules; showing native defaults')
+    return mapped
+
+
+def firefox_rows(shortcuts, mapped, source):
+    """Prefer physical input keys over native targets without inventing actions."""
+    actions = dict(shortcuts)
+    replaced = set(mapped.values()) | set(mapped)
+    for key, action in shortcuts:
+        if key not in replaced:
+            yield key, 'standard', action, 'Firefox defaults (reference)'
+    for physical, native in mapped.items():
+        yield physical, 'Karabiner', actions.get(native, f'Remap to {native} (action unverified)'), source
 
 
 def firefox():
-    reference = 'Firefox defaults (reference)'
-    mod = 'Cmd' if MAC else 'Ctrl'
-    defaults = [('C','Copy'),('V','Paste'),('Shift+V','Paste plain text'),('X','Cut'),('A','Select all'),('Z','Undo'),('L','Address bar'),('R','Reload'),('Shift+R','Hard reload'),('T','New tab'),('W','Close tab'),('Shift+T','Reopen closed tab'),('F','Find in page'),('N','New window'),('Shift+P','Private window'),('D','Bookmark page'),('P','Print'),('-','Zoom out'),('0','Reset zoom'),('O','Open file'),('S','Save page')]
-    shortcuts = [(mod+'+'+key, action) for key, action in defaults]
-    shortcuts += [('Ctrl+Tab','Next/recent tab'),('Ctrl+Shift+Tab','Previous tab'),('F6','Address bar / focus cycle'),('F12','Developer tools')]
-    if not MAC:
-        shortcuts += [('Ctrl++','Zoom in'),('Ctrl+H','History sidebar')]
-        shortcuts += [('Alt+'+str(n), 'Select tab '+str(n)) for n in range(1, 9)]
-        shortcuts += [('Alt+9','Last tab'),('Alt+Left','Back'),('Alt+Right','Forward')]
-        for key, action in shortcuts:
-            add('firefox', key, 'standard', action, reference)
-    else:
-        # Match individual native shortcuts against the outputs of enabled rules.
-        shortcuts += [('Cmd+=','Zoom in'),('Cmd+Shift+=','Zoom in'),('Cmd+Shift+Z','Redo'),('Cmd+Shift+H','History sidebar'),('Cmd+Alt+C','Inspector')]
-        shortcuts += [('Cmd+'+str(n), 'Select tab '+str(n)) for n in range(1, 9)]
-        shortcuts += [('Cmd+9','Last tab'),('Cmd+Left','Back'),('Cmd+Right','Forward')]
-        actions = dict(shortcuts)
-        p = next((q for q in (HOME/'.config/karabiner/karabiner.json', XDG/'karabiner/karabiner.json') if q.is_file()), None)
-        mapped = {}
-        modifier_names = {'control':'Ctrl', 'command':'Cmd', 'option':'Alt', 'shift':'Shift'}
-        key_names = {'left_arrow':'Left', 'right_arrow':'Right', 'up_arrow':'Up', 'down_arrow':'Down', 'hyphen':'-', 'equal_sign':'=', 'spacebar':'Space', 'escape':'Escape', 'return_or_enter':'Enter', 'tab':'Tab', 'delete_or_backspace':'Backspace'}
-
-        def chord(obj, mods, preserve_side=False):
-            if not obj.get('key_code') or not isinstance(mods, list):
-                return None
-            normalized = []
-            for m in mods:
-                side = ''
-                if m.startswith(('left_', 'right_')):
-                    side, m = m.split('_', 1)
-                if m not in modifier_names:
-                    return None
-                normalized.append((m, (side[0].upper() if side and preserve_side else '') + modifier_names[m]))
-            order = {'control':0, 'command':1, 'option':2, 'shift':3}
-            key = obj['key_code']
-            return '+'.join([name for _, name in sorted(set(normalized), key=lambda v: (order[v[0]], v[1]))] + [key_names.get(key, key.upper() if len(key) == 1 or re.fullmatch(r'f\d+', key) else key)])
-
-        if p is None:
-            note('Firefox: no active Karabiner JSON found; showing native defaults')
-        else:
+    mapped = {}
+    path = XDG/'karabiner/karabiner.json'
+    if MAC:
+        if not path.is_file():
+            # Karabiner's default location remains valid when XDG is customized.
+            path = HOME/'.config/karabiner/karabiner.json'
+        if path.is_file():
             try:
-                profiles = json.loads(p.read_text()).get('profiles', [])
-                profile = next((profile for profile in profiles if profile.get('selected')), None)
-                if profile is None:
-                    note('Firefox: no selected Karabiner profile; showing native defaults')
-                else:
-                    for rule in profile.get('complex_modifications', {}).get('rules', []):
-                        for m in rule.get('manipulators', []):
-                            conditions = m.get('conditions', [])
-                            # Only direct, Firefox-scoped key-to-key rules. Do not
-                            # assume device/variable-dependent or multi-event rules.
-                            if m.get('type') != 'basic' or len(conditions) != 1:
-                                continue
-                            condition = conditions[0]
-                            if condition.get('type') != 'frontmost_application_if' or not any(re.search(pattern, 'org.mozilla.firefox') for pattern in condition.get('bundle_identifiers', [])):
-                                continue
-                            src, targets = m.get('from', {}), m.get('to', [])
-                            if len(targets) != 1 or any(m.get(k) for k in ('to_if_alone', 'to_if_held_down', 'to_after_key_up', 'to_delayed_action')):
-                                continue
-                            modifiers = src.get('modifiers', {})
-                            if set(modifiers.get('optional', [])) - {'caps_lock'}:
-                                continue
-                            physical = chord(src, modifiers.get('mandatory', []), preserve_side=True)
-                            target = chord(targets[0], targets[0].get('modifiers', []))
-                            if physical and target:
-                                mapped.setdefault(physical, target)
-                    if not mapped:
-                        note('Firefox: no supported active Karabiner rules; showing native defaults')
-            except (OSError, ValueError, TypeError, AttributeError, re.error) as e:
-                mapped.clear()
-                note(f'Firefox: cannot read Karabiner rules ({e}); showing native defaults')
-
-        # Prefer physical inputs over their native targets; keep unrelated defaults.
-        replaced = set(mapped.values()) | set(mapped)
-        for key, action in shortcuts:
-            if key not in replaced:
-                add('firefox', key, 'standard', action, reference)
-        for physical, target in mapped.items():
-            action = actions.get(target, f'Remap to {target} (action unverified)')
-            add('firefox', physical, 'Karabiner', action, str(p))
-        note('Firefox: active simple Firefox-scoped Karabiner rules only; other rules and global hotkey conflicts are not evaluated')
-    note('Firefox: profile overrides and extension shortcuts are not read; check about:keyboard and about:addons')
+                mapped = read_firefox_remaps(path)
+            except (OSError, ValueError, TypeError, AttributeError) as exc:
+                note(f'Firefox: cannot read Karabiner rules ({exc}); showing native defaults')
+        else:
+            note('Firefox: no active Karabiner JSON found; showing native defaults')
+        info('Firefox: active simple Firefox-scoped Karabiner rules only; other rules and global hotkey conflicts are not evaluated')
+    for key, mode, action, source in firefox_rows(firefox_defaults(MAC), mapped, str(path)):
+        add('firefox', key, mode, action, source)
+    info('Firefox: profile overrides and extension shortcuts are not read; check about:keyboard and about:addons')
 
 
 def tmux(live=False):
@@ -214,7 +279,7 @@ def tmux(live=False):
     data = p.read_text()
     m = re.search(r'^\s*set(?:-option)?\s+-g\s+prefix\s+(\S+)', data, re.M)
     parse_tmux(data, m[1] if m else 'C-b', str(p))
-    note('tmux: explicit bind commands only; --live includes server defaults and loaded plugins')
+    info('tmux: explicit bind commands only; --live includes server defaults and loaded plugins')
 
 
 def parse_tmux(data, prefix, source):
@@ -260,7 +325,7 @@ def nvim(server=None):
         section = re.search(r'^### Neovim\s*\n(.*?)(?=^### |\Z)', readme.read_text(), re.M|re.S)
         if section:
             for line in section[1].splitlines():
-                if line.startswith('| `'):
+                if re.match(r'^\|\s*`', line):
                     # Escaped pipes belong to the key cell.
                     cells = re.split(r'(?<!\\)\|',line)
                     if len(cells)>=4:
@@ -273,7 +338,7 @@ def nvim(server=None):
             add('nvim',m[2],m[1],desc[1] if desc else m[3].splitlines()[0].strip(),str(p))
     if not any(r[0]=='nvim' for r in rows):
         add('nvim','<leader>sk','LazyVim reference','Search keymaps','LazyVim')
-    note('Neovim: README and simple custom mappings only; --server queries loaded global/current-buffer maps, not unloaded lazy mappings')
+    info('Neovim: README and simple custom mappings only; --server queries loaded global/current-buffer maps, not unloaded lazy mappings')
 
 
 def skhd():
@@ -287,6 +352,7 @@ def skhd():
 
 
 def main():
+    global QUIET
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('app', choices=('all',*APPS), nargs='?', default='all')
     parser.add_argument('query', nargs='?', default='', help='case-insensitive search in key, mode, action or source')
@@ -294,7 +360,9 @@ def main():
     parser.add_argument('--server',help='Neovim server socket (implies live Neovim query)')
     parser.add_argument('--fzf',action='store_true',help='interactively filter and select (requires fzf)')
     parser.add_argument('--source',action='store_true',help='include source column')
+    parser.add_argument('--quiet', action='store_true', help='hide informational notes; keep warnings and errors')
     args = parser.parse_args()
+    QUIET = args.quiet
     apps = (('skhd' if MAC else 'i3'),'alacritty','firefox','nvim','tmux') if args.app=='all' else (args.app,)
     failures = 0
     for app in apps:
