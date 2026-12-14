@@ -1,3 +1,9 @@
+# Directory colors (including SSH sessions)
+if (( $+commands[dircolors] )); then
+    eval "$(TERM=xterm-256color dircolors -b)"
+fi
+
+alias ls='ls --color=auto'
 alias ls='ls --color=auto'
 alias free='free -m'
 if (( $+commands[xclip] )); then
