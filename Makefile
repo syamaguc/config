@@ -57,11 +57,11 @@ export MISE_VERSION STRICT_DESKTOP
 export XDG_CONFIG_HOME ?= $(HOME)/.config
 # One wrapper so dry-run, link, restow, unlink and verification share flags.
 STOW = bash "$(ROOT)/scripts/stow.sh" "$(ROOT)" "$(HOME)"
-.PHONY: show help supported writable bootstrap update install install-optional upgrade-packages plan plan-update link relink unlink fclean setup mise-update runtime-upgrade check test test-contract test-nvim macos-desktop apply-maccy list-firefox apply-firefox status-firefox uninstall-firefox install-alacritty upgrade-alacritty
+.PHONY: show help supported writable bootstrap update install install-optional upgrade-packages plan plan-update link relink unlink fclean setup mise-update runtime-upgrade check test test-contract test-nvim macos-desktop apply-maccy list-firefox apply-firefox status-firefox uninstall-firefox install-alacritty upgrade-alacritty init-fcitx5 apply-fcitx5 status-fcitx5 plan-fcitx5 test-fcitx5
 show:
 	@printf '%s\n' "OS: $(UNAME_S) / $(DISTRO)" "Architecture: $(UNAME_M)" "Hostname: $(HOSTNAME)" "Platform: $(PLATFORM)" "Profile: $(PROFILE)" "Stow packages: $(STOW_PACKAGES)" "HOME: $(HOME)" "mise: $(MISE)"
 help:
-	@printf '%s\n' 'make bootstrap         First setup: install, plan, link, setup, check' \
+	@printf '%s\n' 'make bootstrap         First setup: install, plan, link, Arch SKK init, setup, check' \
 	  'make update            Existing setup: plan, install, relink, refresh mise, setup, runtime upgrade, check' \
 	  'make plan / plan-update   Preview link / restow' \
 	  'make link / relink     Link / restow (no adopt, no forced overwrite)' \
@@ -77,6 +77,9 @@ help:
 	  'make apply-maccy      Apply Maccy preferences (local macOS only; macos-desktop alias)' \
 	  'make install-alacritty Install official DMG (local macOS only)' \
 	  'make upgrade-alacritty Upgrade official DMG (local macOS only)' \
+	  'make status-fcitx5    Preview Arch Fcitx5/SKK settings (no writes)' \
+	  'make apply-fcitx5     Apply Arch Fcitx5/SKK settings with backup (stop Fcitx5 first)' \
+	  'make test-fcitx5      Offline Fcitx5 settings tests' \
 	  'make list-firefox     List Firefox profiles' \
 	  'make apply-firefox FIREFOX_PROFILE=... [FIREFOX_MODE=safe] [FIREFOX_REPLACE=1]' \
 	  'make status-firefox FIREFOX_PROFILE=...' \
@@ -93,6 +96,9 @@ bootstrap: writable
 	+$(MAKE) install
 	+$(MAKE) plan
 	+$(MAKE) link
+ifeq ($(PLATFORM),arch)
+	+$(MAKE) init-fcitx5
+endif
 	+$(MAKE) setup
 	+$(MAKE) check
 update: writable
@@ -135,7 +141,7 @@ test-contract:
 test-nvim: supported
 	@MISE_BIN="$(MISE)" bash "$(ROOT)/scripts/tests/nvim-smoke.sh"
 
-# App-specific settings: explicitly applied, never part of bootstrap/update.
+# App-specific settings: explicit application; only fresh Arch Fcitx5 init in bootstrap.
 apply-maccy: writable
 	@test "$(PLATFORM)" = macos || { echo "apply-maccy requires macOS." >&2; exit 2; }
 	@bash "$(ROOT)/maccy/apply.sh"
@@ -154,3 +160,14 @@ status-firefox: supported
 	@bash "$(ROOT)/firefox/install.sh" status --profile "$$FIREFOX_PROFILE"
 uninstall-firefox: writable
 	@bash "$(ROOT)/firefox/install.sh" uninstall --profile "$$FIREFOX_PROFILE"
+
+# Fcitx5 writes its own configuration: copy, do not Stow-link.
+init-fcitx5 apply-fcitx5: writable
+	@test "$(PLATFORM)" = arch || { echo "$@ requires Arch Linux." >&2; exit 2; }
+	@/usr/bin/python3 "$(ROOT)/fcitx5/manage.py" $(patsubst %-fcitx5,%,$@)
+status-fcitx5: supported
+	@test "$(PLATFORM)" = arch || { echo "$@ requires Arch Linux." >&2; exit 2; }
+	@/usr/bin/python3 "$(ROOT)/fcitx5/manage.py" status
+plan-fcitx5: status-fcitx5
+test-fcitx5:
+	@python3 "$(ROOT)/scripts/tests/fcitx5-test.py"

@@ -35,6 +35,7 @@ make update
 | `make install-alacritty` / `make upgrade-alacritty` | Mac の公式 DMG 導入・更新 |
 | `make list-firefox` | Firefox プロファイル一覧 |
 | `make apply-firefox FIREFOX_PROFILE=...` | Firefox の UI 設定を明示適用 |
+| `make status-fcitx5` / `make apply-fcitx5` | Arch の SKK 設定の差分確認・明示適用（[手順](fcitx5/README.md)） |
 
 総合テスト：`make check && make test-contract`
 

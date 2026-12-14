@@ -18,18 +18,24 @@ def executable(path, body):
 
 
 with tempfile.TemporaryDirectory(prefix='bootstrap-contract-') as temp:
-    base = Path(temp)
+    # macOS TMPDIR may pass through /var -> /private/var.
+    base = Path(temp).resolve()
     repo, home, bin_dir = base / 'repo', base / 'home', base / 'bin'
     repo.mkdir(); home.mkdir(); bin_dir.mkdir()
     shutil.copy(ROOT / 'Makefile', repo)
     shutil.copytree(ROOT / 'scripts', repo / 'scripts')
     shutil.copytree(ROOT / 'pkg', repo / 'pkg')
+    shutil.copytree(ROOT / 'fcitx5', repo / 'fcitx5')
+    rule = home / '.config/libskk/rules/StickyShift/metadata.json'
+    rule.parent.mkdir(parents=True)
+    rule.write_text('{}\n')
     (home / '.config/mise').mkdir(parents=True)
     (home / '.config/mise/config.toml').write_text('[tools]\n')
     (home / '.local/bin').mkdir(parents=True)
     mise = home / '.local/bin/mise'
     log = base / 'log'
     executable(bin_dir / 'id', 'echo "${FAKE_UID:-1000}"')
+    executable(bin_dir / 'pgrep', 'exit 1')
     executable(bin_dir / 'sudo', 'printf "sudo %s\\n" "$*" >> "$LOG"; [[ ${FAIL_PKG:-0} == 0 ]]')
     executable(bin_dir / 'pacman', '''[[ $1 == -Q && $2 == -- ]]
 [[ -f "$HOME/.mock-aur/$3" ]]''')
@@ -65,6 +71,7 @@ INSTALL''')
     for key in ('MAKEFLAGS','MFLAGS','MAKEOVERRIDES','ZDOTDIR','VIRTUAL_ENV','MISE_VERSION','DOTFILES_CI_BREW_HOME'):
         env.pop(key, None)
     env.update(HOME=str(home), XDG_CONFIG_HOME=str(home / '.config'),
+               XDG_STATE_HOME=str(home / '.local/state'),
                PATH=f'{bin_dir}:{os.environ["PATH"]}', CI='true', LOG=str(log))
 
     def run(target, os_name='Linux', distro='arch', profile='default', fail=False, extra=(), **overrides):
@@ -92,7 +99,12 @@ INSTALL''')
     assert mise.is_file()
     assert not any('gyazo' in x or 'google-chrome' in x for x in lines)
     print('[PASS] Arch bootstrap: actual Make recipes are sequential with -j8')
+    fcitx_profile = home / '.config/fcitx5/profile'
+    assert fcitx_profile.read_bytes() == (repo / 'fcitx5/templates/profile').read_bytes()
+    fcitx_profile.write_text('local setting\n')
     lines, _ = run('update')
+    assert fcitx_profile.read_text() == 'local setting\n'
+    print('[PASS] Arch bootstrap initializes SKK; update preserves local settings')
     ordered(lines, '--simulate --restow', 'sudo pacman', '--simulate --restow', '--restow',
             'curl ', 'mise install', 'mise run common', 'zsh ', 'mise upgrade --no-prune',
             'mise run common', 'mise reshim', 'check arch')
@@ -132,6 +144,9 @@ INSTALL''')
     # The two brew strings are on the same line; validate flags separately.
     assert 'bundle install' in lines[0] and '--no-upgrade' in lines[0] and 'yabai skhd sketchybar' in '\n'.join(lines)
     assert 'i3 polybar' not in '\n'.join(lines)
+    assert fcitx_profile.read_text() == 'local setting\n'
+    run('apply-fcitx5', os_name='Darwin', distro='unknown', fail=True)
+    run('status-fcitx5', os_name='Darwin', distro='unknown', fail=True)
     print('[PASS] macOS bootstrap selects Brewfile and macOS Stow groups')
     lines, _ = run('upgrade-packages', os_name='Darwin', distro='unknown')
     assert len(lines) == 1 and 'bundle install' in lines[0] and '--no-upgrade' not in lines[0]

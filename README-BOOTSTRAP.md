@@ -18,6 +18,8 @@ make bootstrap
 
 ThinkPad の場合は自動判定、または `make bootstrap PROFILE=thinkpad`。
 
+Arch の Fcitx5/SKK 設定は `bootstrap` で対象4ファイルがすべて未作成の場合に限り初期化する。既存環境では `make status-fcitx5` と `make apply-fcitx5` を明示実行する（[手順](fcitx5/README.md)）。`update` は設定を上書きしない。
+
 ### macOS
 
 Xcode Command Line Tools と Homebrew を公式手順で導入済みであること。会社の端末では管理者のセキュリティ方針に従う。SIP や Gatekeeper は変更しない。

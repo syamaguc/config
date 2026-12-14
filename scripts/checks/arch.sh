@@ -11,6 +11,9 @@ run_platform_checks() {
     check 'Autotiling CLI' "$HOME/bin/autotiling" --help
     check 'Polybar version' polybar --version
     check_log 'Polybar host profiles' bash "$ROOT/scripts/tests/polybar-profile-test.sh"
+    check 'SKK dictionary package' pacman -Q skk-jisyo
+    check 'StickyShift rule' test -f "$HOME/.config/libskk/rules/StickyShift/metadata.json"
+    check 'Fcitx5 settings (drift is informational)' /usr/bin/python3 "$ROOT/fcitx5/manage.py" status
     check 'Alacritty version' alacritty --version
     check 'tmux-256color terminfo' infocmp tmux-256color
     skip 'X11 desktop startup, audio, Bluetooth, i3lock and systemd user services require an actual desktop session.'
