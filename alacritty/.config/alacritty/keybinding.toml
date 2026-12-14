@@ -17,18 +17,18 @@ action = "Paste"
 # =============================================================================
 
 [[keyboard.bindings]]
-key = "Equals"
-mods = "Control|Shift"
+key = "="
+mods = "Control"
 action = "IncreaseFontSize"
 
 [[keyboard.bindings]]
-key = "Minus"
-mods = "Control|Shift"
+key = "-"
+mods = "Control"
 action = "DecreaseFontSize"
 
 [[keyboard.bindings]]
 key = "0"
-mods = "Control|Shift"
+mods = "Control"
 action = "ResetFontSize"
 
 # =============================================================================
