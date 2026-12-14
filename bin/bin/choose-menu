@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+
+exec /opt/homebrew/bin/choose \
+  -f "JetBrainsMonoNFM-Regular" \
+  -s 24 \
+  -n 12 \
+  -w 45 \
+  -c 7aa2f7 \
+  -b 414868 \
+  "$@"

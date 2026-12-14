@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+
+apps=$(
+  for dir in \
+    /Applications \
+    /Applications/Utilities \
+    /System/Applications \
+    /System/Applications/Utilities \
+    "$HOME/Applications"; do
+    [[ -d "$dir" ]] || continue
+    find "$dir" -maxdepth 1 -name '*.app' -prune
+  done |
+    sed 's|.*/||; s/\.app$//' |
+    sort -fu
+)
+
+selected=$(
+  printf '%s\n' "$apps" |
+    "$HOME/bin/choose-menu" -p "Applications"
+) || exit 0
+
+[[ -n "$selected" ]] || exit 0
+
+open -a "$selected.app"

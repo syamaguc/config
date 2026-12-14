@@ -14,6 +14,8 @@ brew "wget"
 brew "stow"
 brew "fontconfig"
 brew "switchaudio-osx"
+brew "choose-gui"
+brew "maccy"
 # CLI tools
 brew "bat"
 brew "direnv"

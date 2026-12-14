@@ -24,13 +24,13 @@ make update
 
 ## Commands
 
-| Command | Description |
-| --- | --- |
-| `make bootstrap` | 初回構築 |
-| `make update` | パッケージ導入・再リンク・mise / ランタイム更新・検査 |
-| `make relink` | 設定の再リンク |
-| `make check` | 環境・設定・共通スモークテスト |
-| `make help` | その他のコマンド |
+| Command          | Description                                           |
+| ---------------- | ----------------------------------------------------- |
+| `make bootstrap` | 初回構築                                              |
+| `make update`    | パッケージ導入・再リンク・mise / ランタイム更新・検査 |
+| `make relink`    | 設定の再リンク                                        |
+| `make check`     | 環境・設定・共通スモークテスト                        |
+| `make help`      | その他のコマンド                                      |
 
 総合テスト：`make check && make test-contract`
 
@@ -41,13 +41,13 @@ make update
 
 ## Configuration
 
-| Path | Description |
-| --- | --- |
-| [`pkg/`](pkg/) | OS 別パッケージ |
-| [`mise/`](mise/) | 開発ランタイム |
+| Path                   | Description             |
+| ---------------------- | ----------------------- |
+| [`pkg/`](pkg/)         | OS 別パッケージ         |
+| [`mise/`](mise/)       | 開発ランタイム          |
 | [`Makefile`](Makefile) | Stow 対象・プロファイル |
-| [`scripts/`](scripts/) | 構築・検査・CI |
-| [`bin/`](bin/) | 個人用コマンド |
+| [`scripts/`](scripts/) | 構築・検査・CI          |
+| [`bin/`](bin/)         | 個人用コマンド          |
 
 ## Keybindings
 
@@ -58,60 +58,60 @@ make update
 [LazyVim](https://github.com/LazyVim/LazyVim) + fzf-lua + SKK。
 通常モードが基本。LSP 関連は対応するサーバーが有効なバッファで利用できる。
 
-| Key | Action |
-| --- | --- |
-| `Ctrl+s` | 保存 |
-| `Leader q` / `Leader Esc` | 現在のウィンドウを閉じる（未保存時は確認）※ |
-| `Leader Space` / `Leader f f` | ファイル検索（プロジェクトルート） |
-| `Leader /` | プロジェクト内の文字列検索 |
-| `Leader f w` | カーソル下の単語を検索 ※ |
-| `Leader ,` | バッファ一覧 |
-| `Shift+h` / `Shift+l` | 前 / 次のバッファ |
-| `Leader b d` | バッファを閉じる |
-| `Ctrl+h/j/k/l` | ウィンドウ移動（通常モード） |
-| `Leader -` / `Leader \|` | 下 / 右に分割 |
-| `gd` / `gr` | 定義 / 参照へ移動 |
-| `K` | ドキュメント表示 |
-| `Leader c a` / `Leader c r` | コードアクション / リネーム |
-| `Leader c f` | フォーマット |
-| `[d` / `]d` | 前 / 次の診断 |
-| `Leader g g` | Lazygit |
-| `Leader a a` | Copilot Chat の開閉 |
-| `Ctrl+j` | SKK 切り替え（挿入・コマンドラインモード）※ |
-| `Ctrl+n` / `Ctrl+p` / `Ctrl+y` | 補完候補の次 / 前 / 確定（挿入モード） |
-| `Leader s k` | キーマップ検索 |
+| Key                            | Action                                      |
+| ------------------------------ | ------------------------------------------- |
+| `Ctrl+s`                       | 保存                                        |
+| `Leader q` / `Leader Esc`      | 現在のウィンドウを閉じる（未保存時は確認）※ |
+| `Leader Space` / `Leader f f`  | ファイル検索（プロジェクトルート）          |
+| `Leader /`                     | プロジェクト内の文字列検索                  |
+| `Leader f w`                   | カーソル下の単語を検索 ※                    |
+| `Leader ,`                     | バッファ一覧                                |
+| `Shift+h` / `Shift+l`          | 前 / 次のバッファ                           |
+| `Leader b d`                   | バッファを閉じる                            |
+| `Ctrl+h/j/k/l`                 | ウィンドウ移動（通常モード）                |
+| `Leader -` / `Leader \|`       | 下 / 右に分割                               |
+| `gd` / `gr`                    | 定義 / 参照へ移動                           |
+| `K`                            | ドキュメント表示                            |
+| `Leader c a` / `Leader c r`    | コードアクション / リネーム                 |
+| `Leader c f`                   | フォーマット                                |
+| `[d` / `]d`                    | 前 / 次の診断                               |
+| `Leader g g`                   | Lazygit                                     |
+| `Leader a a`                   | Copilot Chat の開閉                         |
+| `Ctrl+j`                       | SKK 切り替え（挿入・コマンドラインモード）※ |
+| `Ctrl+n` / `Ctrl+p` / `Ctrl+y` | 補完候補の次 / 前 / 確定（挿入モード）      |
+| `Leader s k`                   | キーマップ検索                              |
 
 ※ 独自設定。その他は LazyVim / 有効化した Extras の設定。
 
 ### Alacritty
 
-| Key | Action |
-| --- | --- |
-| `Ctrl+Shift+c/v` | コピー / ペースト |
-| `Ctrl+Shift+=` / `Ctrl+Shift+-` | フォント拡大 / 縮小 |
-| `Ctrl+Shift+0` | フォントサイズをリセット |
-| `Shift+Esc` | Vi モード切り替え |
-| `Ctrl+Shift+f/b` | 前方 / 後方検索 |
+| Key                             | Action                   |
+| ------------------------------- | ------------------------ |
+| `Ctrl+Shift+c/v`                | コピー / ペースト        |
+| `Ctrl+Shift+=` / `Ctrl+Shift+-` | フォント拡大 / 縮小      |
+| `Ctrl+Shift+0`                  | フォントサイズをリセット |
+| `Shift+Esc`                     | Vi モード切り替え        |
+| `Ctrl+Shift+f/b`                | 前方 / 後方検索          |
 
 ### tmux
 
-| Key | Action |
-| --- | --- |
-| `Prefix Space` | セッション・ウィンドウ一覧 |
-| `Prefix c` | 新規ウィンドウ |
-| `Prefix n` | 次のウィンドウ（標準） |
-| `Prefix 1–9` | ウィンドウ選択 |
-| `Prefix \|` / `Prefix -` | 左右 / 上下にペイン分割 |
-| `Prefix h/j/k/l` | ペイン移動 |
-| `Prefix H/J/K/L` | ペインサイズ変更 |
-| `Prefix z` | ペイン最大化 / 復元 |
+| Key                               | Action                                  |
+| --------------------------------- | --------------------------------------- |
+| `Prefix Space`                    | セッション・ウィンドウ一覧              |
+| `Prefix c`                        | 新規ウィンドウ                          |
+| `Prefix n`                        | 次のウィンドウ（標準）                  |
+| `Prefix 1–9`                      | ウィンドウ選択                          |
+| `Prefix \|` / `Prefix -`          | 左右 / 上下にペイン分割                 |
+| `Prefix h/j/k/l`                  | ペイン移動                              |
+| `Prefix H/J/K/L`                  | ペインサイズ変更                        |
+| `Prefix z`                        | ペイン最大化 / 復元                     |
 | `Prefix Ctrl+w` / `Prefix Ctrl+q` | ペイン / ウィンドウを閉じる（確認あり） |
-| `Prefix Esc` | コピーモード |
-| `v` / `V` / `Ctrl+v` | 文字 / 行 / 矩形選択（コピーモード） |
-| `y` / `Enter` | コピーして終了（コピーモード） |
-| `Prefix p` | tmux バッファを貼り付け |
-| `Prefix d` | デタッチ |
-| `Prefix R` | 設定再読み込み |
+| `Prefix Esc`                      | コピーモード                            |
+| `v` / `V` / `Ctrl+v`              | 文字 / 行 / 矩形選択（コピーモード）    |
+| `y` / `Enter`                     | コピーして終了（コピーモード）          |
+| `Prefix p`                        | tmux バッファを貼り付け                 |
+| `Prefix d`                        | デタッチ                                |
+| `Prefix R`                        | 設定再読み込み                          |
 
 `Prefix p` は貼り付け、`Prefix l` は右ペイン移動に変更済み。ウィンドウの切り替えには番号や一覧を利用する。コピーは OSC 52 を利用する。
 
