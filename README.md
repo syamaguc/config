@@ -40,7 +40,7 @@ make update
 
 - Arch の `make update` はシステム全体を更新し、必須 AUR を導入する。macOS の既存 Brew パッケージの更新は `make upgrade-packages`。
 - Arch は paru を自動導入し、`pkg/package.aur.txt` を必須とする。任意 AUR は `make install-optional`（公式パッケージ更新を含む）。`make upgrade-packages` で管理対象 AUR も更新する。
-- ThinkPad はホスト名で自動判定（明示指定は `PROFILE=thinkpad`）。
+- ThinkPad はホスト名で自動判定（明示指定は `PROFILE=thinkpad`）。i3 / Polybar の表示も `ThinkPad-E14-Gen3` ならコンパクト設定（36px）、その他は通常設定（60px）を選択する。`bash ~/.config/polybar/launch.sh --profile` で確認できる。余白は `i3/.config/i3/gaps/` で管理する。設定反映は `make relink` 後に `i3-msg reload`。
 - 既存設定は事前にバックアップ。競合確認は `make plan-update`。GUI 権限は別途対応。Mac では初回 `make install-alacritty` を `make bootstrap` の前に実行する（詳細は [構築手順](README-BOOTSTRAP.md)）。
 
 ## Configuration

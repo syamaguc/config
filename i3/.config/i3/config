@@ -172,9 +172,8 @@ assign [class="Fcitx-config-gtk3"] $ws6
 # floating
 for_window [class="Fcitx-config-gtk3"] floating enable
 
-# i3-gaps
-gaps inner 12
-gaps outer 7
-gaps bottom 30
+# i3-gaps: choose the same profile as Polybar at config parse time.
+# Each file defines the defaults for existing and future workspaces.
+include ~/.config/i3/gaps/`bash ~/.config/polybar/launch.sh --profile`.conf
 default_border pixel 3
 default_floating_border pixel 3

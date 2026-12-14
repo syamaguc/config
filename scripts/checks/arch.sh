@@ -10,6 +10,7 @@ run_platform_checks() {
     check 'System Python i3ipc' /usr/bin/python3 -c 'import i3ipc'
     check 'Autotiling CLI' "$HOME/bin/autotiling" --help
     check 'Polybar version' polybar --version
+    check_log 'Polybar host profiles' bash "$ROOT/scripts/tests/polybar-profile-test.sh"
     check 'Alacritty version' alacritty --version
     check 'tmux-256color terminfo' infocmp tmux-256color
     skip 'X11 desktop startup, audio, Bluetooth, i3lock and systemd user services require an actual desktop session.'
