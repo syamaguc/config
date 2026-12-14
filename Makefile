@@ -57,7 +57,7 @@ export MISE_VERSION STRICT_DESKTOP
 export XDG_CONFIG_HOME ?= $(HOME)/.config
 # One wrapper so dry-run, link, restow, unlink and verification share flags.
 STOW = bash "$(ROOT)/scripts/stow.sh" "$(ROOT)" "$(HOME)"
-.PHONY: show help supported writable bootstrap update install install-optional upgrade-packages plan plan-update link relink unlink fclean setup mise-update runtime-upgrade check test test-contract test-nvim macos-desktop apply-maccy list-firefox apply-firefox status-firefox uninstall-firefox
+.PHONY: show help supported writable bootstrap update install install-optional upgrade-packages plan plan-update link relink unlink fclean setup mise-update runtime-upgrade check test test-contract test-nvim macos-desktop apply-maccy list-firefox apply-firefox status-firefox uninstall-firefox install-alacritty upgrade-alacritty
 show:
 	@printf '%s\n' "OS: $(UNAME_S) / $(DISTRO)" "Architecture: $(UNAME_M)" "Hostname: $(HOSTNAME)" "Platform: $(PLATFORM)" "Profile: $(PROFILE)" "Stow packages: $(STOW_PACKAGES)" "HOME: $(HOME)" "mise: $(MISE)"
 help:
@@ -75,6 +75,8 @@ help:
 	  'make test-contract    Offline Make control-flow tests (mocked commands)' \
 	  'make test-nvim        Optional networked Neovim plugin diagnostic (not CI)' \
 	  'make apply-maccy      Apply Maccy preferences (local macOS only; macos-desktop alias)' \
+	  'make install-alacritty Install official DMG (local macOS only)' \
+	  'make upgrade-alacritty Upgrade official DMG (local macOS only)' \
 	  'make list-firefox     List Firefox profiles' \
 	  'make apply-firefox FIREFOX_PROFILE=... [FIREFOX_MODE=safe] [FIREFOX_REPLACE=1]' \
 	  'make status-firefox FIREFOX_PROFILE=...' \
@@ -138,6 +140,10 @@ apply-maccy: writable
 	@test "$(PLATFORM)" = macos || { echo "apply-maccy requires macOS." >&2; exit 2; }
 	@bash "$(ROOT)/maccy/apply.sh"
 macos-desktop: apply-maccy
+
+install-alacritty upgrade-alacritty: writable
+	@test "$(PLATFORM)" = macos || { echo "$@ requires macOS." >&2; exit 2; }
+	@python3 "$(ROOT)/scripts/alacritty-install.py" $(patsubst %-alacritty,%,$@)
 
 list-firefox: supported
 	@bash "$(ROOT)/firefox/install.sh" list

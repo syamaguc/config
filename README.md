@@ -32,6 +32,7 @@ make update
 | `make check`     | 環境・設定・共通スモークテスト                        |
 | `make help`      | その他のコマンド                                      |
 | `make apply-maccy` | Maccy の設定を明示適用（macOS の実機のみ） |
+| `make install-alacritty` / `make upgrade-alacritty` | Mac の公式 DMG 導入・更新 |
 | `make list-firefox` | Firefox プロファイル一覧 |
 | `make apply-firefox FIREFOX_PROFILE=...` | Firefox の UI 設定を明示適用 |
 
@@ -40,7 +41,7 @@ make update
 - Arch の `make update` はシステム全体を更新し、必須 AUR を導入する。macOS の既存 Brew パッケージの更新は `make upgrade-packages`。
 - Arch は paru を自動導入し、`pkg/package.aur.txt` を必須とする。任意 AUR は `make install-optional`（公式パッケージ更新を含む）。`make upgrade-packages` で管理対象 AUR も更新する。
 - ThinkPad はホスト名で自動判定（明示指定は `PROFILE=thinkpad`）。
-- 既存設定は事前にバックアップ。競合確認は `make plan-update`。GUI 権限・macOS の Alacritty 導入は別途対応。
+- 既存設定は事前にバックアップ。競合確認は `make plan-update`。GUI 権限は別途対応。Mac では初回 `make install-alacritty` を `make bootstrap` の前に実行する（詳細は [構築手順](README-BOOTSTRAP.md)）。
 
 ## Configuration
 

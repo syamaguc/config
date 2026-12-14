@@ -28,10 +28,12 @@ brew --version
 # 新しいPCでのみ
 git clone https://github.com/syamaguc/config.git ~/config
 cd ~/config
+make install-alacritty
+# Finder から起動を確認し、必要な許可は組織の方針に従う
 make bootstrap
 ```
 
-Alacritty の Homebrew cask は無効化されているため、信頼できる公式配布元から手動導入する。設定はリンクされる。導入後は `make check STRICT_DESKTOP=1` で実行ファイルも必須にできる。Firefox は通常の Applications に存在すれば既存インストールを尊重し、存在しなければ Brewfile から導入する（既存 Firefox の更新はアプリ側で管理）。
+Alacritty は Homebrew を使わず公式 GitHub の stable DMG を導入する（Python 3 が必要）。`make upgrade-alacritty` は Terminal.app から実行し、Alacritty を終了しておく。GitHub API の SHA-256 digest を検証し、欠落・不一致なら停止する。これは独立した署名や公証の検証ではない。Gatekeeper・SIP は変更せず、quarantine を保持または設定する。既存設定は変更しない。既存アプリの更新時は同じ場所の隠しバックアップディレクトリに旧版を保持し、CLI は `~/.local/bin/alacritty` にリンクする。Homebrew 管理の残骸や競合リンクがある場合は停止する。実機では `make check` で Alacritty を必須とし、隔離 CI のみ省略する。Firefox は通常の Applications に存在すれば既存インストールを尊重し、存在しなければ Brewfile から導入する（既存 Firefox の更新はアプリ側で管理）。
 
 新規環境でも GUI サービス、SIP、アクセシビリティ、AquaSKK、システム設定の変更は自動で行わない。Neovim の LazyVim プラグインは初回起動時に導入される。必要なら `:Lazy restore` を実行する。CI は Neovim の実行ファイル、provider、必要ランタイム、Lua/JSON 構文まで検査する。`make test-nvim` は任意のネットワーク診断（CI 対象外）。Copilot 等の認証は手動。
 
@@ -95,6 +97,7 @@ Arch Linux と macOS 以外は構築・変更コマンドの対象外。XDG_CONF
 | `make test` | 実ツールを利用する共通の静的・smoke test |
 | `make test-nvim` | 任意の隔離 Neovim プラグイン診断（CI 対象外） |
 | `make apply-maccy` | Mac 実機で Maccy の設定を明示適用（旧 macos-desktop は別名） |
+| `make install-alacritty` / `make upgrade-alacritty` | Mac 実機で公式 DMG を導入・更新（明示実行のみ） |
 | `make list-firefox` | Firefox プロファイル一覧 |
 | `make apply-firefox FIREFOX_PROFILE=...` | Firefox CSS の適用 |
 | `make status-firefox FIREFOX_PROFILE=...` | Firefox CSS の状態確認 |
@@ -134,7 +137,7 @@ Mac は GitHub の既存 VM イメージを使うので OS パッケージが完
 - macOS の Accessibility・SIP に依存する yabai 操作、skhd hotkey、SketchyBar 描画/クリック、AquaSKK、音声切替。
 - GUI ソフトの起動・OS アップデート後の互換性・実機のユーザーデータ・会社端末の権限。
 
-CI はこれらを無理に起動せず SKIP として明示する。`STRICT_DESKTOP=1` は macOS の Alacritty の有無を必須にするだけであり、GUI の全機能をテストするものではない。外部のパッケージや latest ランタイム、GitHub API / ネットワークの変化で CI が失敗する可能性がある。失敗を握り潰す `continue-on-error` は使っていない。
+CI はこれらを無理に起動せず SKIP として明示する。Alacritty の導入は隔離 CI では行わず、インストーラーのオフラインテストを実行する。`STRICT_DESKTOP=1` は隔離 CI でも Alacritty を必須にするが、GUI の全機能をテストするものではない。外部のパッケージや latest ランタイム、GitHub API / ネットワークの変化で CI が失敗する可能性がある。失敗を握り潰す `continue-on-error` は使っていない。
 
 ## 保守
 

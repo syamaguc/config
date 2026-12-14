@@ -23,10 +23,10 @@ run_platform_checks() {
     check 'Firefox application' check_macos_firefox
     if alacritty_path >/dev/null 2>&1; then
         check 'Alacritty version' check_macos_alacritty
-    elif [[ ${STRICT_DESKTOP:-0} == 1 ]]; then
-        check 'Alacritty manually installed' check_macos_alacritty
+    elif [[ ${CI:-} == true && ${DOTFILES_CI_ISOLATED:-0} == 1 && ${STRICT_DESKTOP:-0} != 1 ]]; then
+        skip 'Alacritty installation is intentionally excluded from isolated CI.'
     else
-        skip 'Alacritty is not installed (disabled Homebrew cask; manual install required).'
+        check 'Alacritty installed (run make install-alacritty)' check_macos_alacritty
     fi
     skip 'Maccy preferences and GUI launch are manual (make macos-desktop).'
     skip 'SIP, Accessibility, hotkeys, AquaSKK, SketchyBar rendering, clipboard and sound require a logged-in desktop.'

@@ -44,6 +44,7 @@ run_test 'Stow' bash "$ROOT/scripts/tests/stow-smoke.sh"
 run_test 'Zsh' bash "$ROOT/scripts/tests/zsh-smoke.sh"
 run_test 'tmux' bash "$ROOT/scripts/tests/tmux-smoke.sh"
 run_test 'CLI tools' bash "$ROOT/scripts/tests/cli-tools-smoke.sh"
+run_test 'Alacritty installer (offline)' python3 "$ROOT/scripts/tests/alacritty-install-test.py"
 
 printf '\n=== Smoke test summary ===\n'
 printf 'Passed: %d\n' "$PASSED"
