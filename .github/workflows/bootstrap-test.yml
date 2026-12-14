@@ -28,9 +28,21 @@ jobs:
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -color
       - name: Test bootstrap control flow (mocked package managers)
         run: python3 scripts/tests/bootstrap-contract.py
+      - name: Test AUR transport retry (offline)
+        run: bash scripts/tests/aur-retry-test.sh
 
   archlinux:
-    name: Arch Linux - clean bootstrap and update
+    name: ${{ matrix.name }} - clean bootstrap and update
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Arch Linux (desktop)
+            hostname: desktop
+            profile: default
+          - name: Arch Linux (ThinkPad)
+            hostname: ThinkPad-E14-Gen3
+            profile: thinkpad
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -43,8 +55,12 @@ jobs:
           git bundle create "$RUNNER_TEMP/config.bundle" HEAD
           chmod 644 "$RUNNER_TEMP/config.bundle"
       - name: Test Arch Linux (real pacman and Stow)
+        env:
+          TEST_HOSTNAME: ${{ matrix.hostname }}
+          TEST_PROFILE: ${{ matrix.profile }}
         run: |
-          docker run --rm --init \
+          docker run --rm --init --hostname "$TEST_HOSTNAME" \
+            -e BOOTSTRAP_PROFILE="$TEST_PROFILE" \
             -e BOOTSTRAP_CONTAINER=1 \
             -e BOOTSTRAP_COMMIT="$(git rev-parse HEAD)" \
             -v "$RUNNER_TEMP/config.bundle:/tmp/config.bundle:ro" \

@@ -5,11 +5,17 @@ set -euo pipefail
   echo 'Refusing to run scenario outside isolated CI.' >&2
   exit 2
 }
-profile=$1
-[[ $profile == default ]] || {
-  echo 'Scenario requires default base profile.' >&2
-  exit 2
-}
+# ThinkPad exercises real hostname detection, not an explicit override.
+scenario=$1
+case $scenario in
+  default) profile=default ;;
+  thinkpad)
+    [[ $(uname -s) == Linux && $(hostname) == ThinkPad-E14-Gen3 ]] || {
+      echo 'ThinkPad scenario requires the matching Linux hostname.' >&2; exit 2;
+    }
+    profile=auto ;;
+  *) echo 'Unknown CI scenario.' >&2; exit 2 ;;
+esac
 [[ -d $HOME && ! -e $HOME/.gitconfig && ! -L $HOME/.gitconfig ]] || {
   echo 'Expected empty dotfiles HOME' >&2
   exit 2
@@ -30,14 +36,39 @@ run() {
   printf '::endgroup::\n'
   return "$rc"
 }
+assert_arch_profile() {
+  [[ $(uname -s) == Linux ]] || return 0
+  local expected=main
+  if [[ $scenario == thinkpad ]]; then
+    expected=thinkpad
+    [[ -L $HOME/.Xmodmap && $HOME/.Xmodmap -ef $PWD/thinkpad/.Xmodmap ]]
+  else
+    [[ ! -e $HOME/.Xmodmap && ! -L $HOME/.Xmodmap ]]
+  fi
+  [[ $(bash "$HOME/.config/polybar/launch.sh" --profile) == "$expected" ]]
+  [[ -f $HOME/.config/i3/gaps/$expected.conf ]]
+  printf '[PASS] %s hostname, Xmodmap and desktop profile (%s)\n' "$scenario" "$expected"
+}
 run make show PROFILE="$profile"
 run make bootstrap PROFILE="$profile"
+assert_arch_profile
+if [[ $(uname -s) == Linux ]]; then
+  # Verify fresh SKK settings and preservation of a local edit on update.
+  for file in config profile conf/classicui.conf conf/skk.conf; do
+    cmp "$HOME/.config/fcitx5/$file" "fcitx5/templates/$file"
+  done
+  printf '\n# CI local setting sentinel\n' >> "$HOME/.config/fcitx5/profile"
+fi
 # Simulate a missing link, and confirm updating never removes unrelated files.
 [[ -L $HOME/.gitconfig ]]
 rm "$HOME/.gitconfig"
 printf 'keep me\n' >"$HOME/ci-unmanaged-sentinel"
 run make update PROFILE="$profile"
 [[ -L $HOME/.gitconfig && $(cat "$HOME/ci-unmanaged-sentinel") == 'keep me' ]]
+assert_arch_profile
+if [[ $(uname -s) == Linux ]]; then
+  grep -Fx '# CI local setting sentinel' "$HOME/.config/fcitx5/profile"
+fi
 # A real file must not be replaced, even by the update preflight.
 rm "$HOME/.gitconfig"
 printf 'private local file\n' >"$HOME/.gitconfig"
@@ -50,7 +81,10 @@ rm "$HOME/.gitconfig"
 run make relink PROFILE="$profile"
 [[ -L $HOME/.gitconfig ]]
 # A profile is additive; when switching, unlink the old profile explicitly.
-if [[ $(uname -s) == Linux ]]; then
+if [[ $scenario == thinkpad ]]; then
+  run make unlink PROFILE="$profile"
+  [[ ! -L $HOME/.Xmodmap && ! -L $HOME/.gitconfig ]]
+elif [[ $(uname -s) == Linux ]]; then
   run make plan PROFILE=thinkpad
   run make link PROFILE=thinkpad
   [[ -L $HOME/.Xmodmap ]]
@@ -67,6 +101,7 @@ else
 fi
 [[ $(cat "$HOME/ci-unmanaged-sentinel") == 'keep me' ]]
 run make link PROFILE="$profile"
+assert_arch_profile
 run make check PROFILE="$profile"
 # Neovim executable, providers, runtimes and Lua/JSON syntax are covered by
 # make check. Networked plugin diagnostics are deliberately opt-in.

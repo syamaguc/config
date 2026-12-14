@@ -55,10 +55,37 @@ fi
 if [[ $action == upgrade ]] && pacman -Q -- paru >/dev/null 2>&1; then
     packages+=(paru)
 fi
+# Retry only transient transport failures in disposable CI. Keep the output,
+# preserve the exit status, and never bypass TLS or package verification.
+ci_install() (
+    local log attempt
+    local -a status
+    log=$(mktemp)
+    trap 'rm -f -- "$log"' EXIT
+    for attempt in 1 2 3; do
+        if paru "$@" 2>&1 | tee "$log"; then
+            return 0
+        else
+            status=("${PIPESTATUS[@]}")
+        fi
+        if ((status[1] != 0)); then return 1; fi
+        if ((attempt == 3)) || ! grep -Eiq 'unexpected eof while reading|could not resolve host|temporary failure in name resolution|connection (reset|timed out|refused)|operation timed out|failed to connect' "$log"; then
+            return "${status[0]}"
+        fi
+        printf 'AUR transport error (attempt %s/3); retrying in %ss.\n' "$attempt" "$((attempt * 10))" >&2
+        sleep "$((attempt * 10))"
+    done
+)
+
 if ((${#packages[@]})); then
     flags=(-S --aur --needed)
-    if ((ci)); then flags+=(--noconfirm --skipreview); else flags+=(--review); fi
-    paru "${flags[@]}" -- "${packages[@]}"
+    if ((ci)); then
+        flags+=(--noconfirm --skipreview)
+        ci_install "${flags[@]}" -- "${packages[@]}"
+    else
+        flags+=(--review)
+        paru "${flags[@]}" -- "${packages[@]}"
+    fi
 fi
 # Catch a silently incomplete transaction rather than relying on command presence.
 while IFS= read -r pkg; do pacman -Q -- "$pkg"; done <<< "$required"
