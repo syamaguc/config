@@ -31,7 +31,9 @@ make update
 | `make relink`    | 設定の再リンク                                        |
 | `make check`     | 環境・設定・共通スモークテスト                        |
 | `make help`      | その他のコマンド                                      |
-| `make macos-desktop` | Maccy の設定を明示適用（macOS の実機のみ） |
+| `make apply-maccy` | Maccy の設定を明示適用（macOS の実機のみ） |
+| `make list-firefox` | Firefox プロファイル一覧 |
+| `make apply-firefox FIREFOX_PROFILE=...` | Firefox の UI 設定を明示適用 |
 
 総合テスト：`make check && make test-contract`
 
@@ -50,7 +52,7 @@ make update
 | [`scripts/`](scripts/) | 構築・検査・CI          |
 | [`bin/`](bin/)         | 個人用コマンド          |
 
-Stow の管理対象は Makefile に定義する。`firefox/` はプロファイル単位の [手動導入](firefox/README.md)、`gh/` は必要に応じて手動適用する設定。`scripts/` と `pkg/` は Stow パッケージではない。
+Stow の管理対象は Makefile に定義する。`firefox/` と `maccy/` は Stow 管理外のアプリ固有設定。適用は `make apply-firefox` / `make apply-maccy` で明示する。Firefox の詳細は [個別の導入手順](firefox/README.md)。`scripts/` と `pkg/` は Stow パッケージではない。
 
 ## Keybindings
 
@@ -67,7 +69,7 @@ Stow の管理対象は Makefile に定義する。`firefox/` はプロファイ
 | `Mod+Shift+Space` | クリップボード履歴 | Greenclip / Maccy |
 | `Alt+Shift+Q` | 電源メニュー | Rofi / choose-gui |
 
-Mac の UI は `bin/bin/choose-menu`、Maccy の設定は `scripts/maccy.sh` で管理する。`make bootstrap` / `make update` は GUI を起動しない。初回または設定変更時のみ、実機で `make macos-desktop` を実行する（Maccy を終了して設定を書き換え、再起動する。履歴上限は200件）。ログイン時起動、アクセシビリティ権限、機密アプリの除外は手動設定。Spotlight の Cmd+Space、スクリーンショット／Visual Intelligence の Cmd+Shift+Space は競合する場合に無効化する。
+Mac の UI は `bin/bin/choose-menu`、Maccy の設定は `maccy/apply.sh` で管理する。`make bootstrap` / `make update` は GUI を起動しない。初回または設定変更時のみ、実機で `make apply-maccy` を実行する（Maccy を終了して設定を書き換え、再起動する。履歴上限は200件）。ログイン時起動、アクセシビリティ権限、機密アプリの除外は手動設定。Spotlight の Cmd+Space、スクリーンショット／Visual Intelligence の Cmd+Shift+Space は競合する場合に無効化する。
 
 `~/bin/keybinds firefox --source` で有効な Karabiner プロファイル由来のキーを確認できる。`--quiet` は案内だけを抑制し、警告・エラーは残す。複雑な条件付き変換や拡張機能のキー、OSの競合は自動評価しない。Karabiner の asset JSON は有効化前のテンプレートなので、実際の選択プロファイルを参照する。
 

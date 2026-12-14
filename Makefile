@@ -10,6 +10,10 @@ MISE ?= $(HOME)/.local/bin/mise
 # Optional: pin the mise executable, not the managed runtime versions.
 MISE_VERSION ?=
 STRICT_DESKTOP ?= 0
+FIREFOX_PROFILE ?=
+FIREFOX_MODE ?= minimal
+FIREFOX_REPLACE ?= 0
+export FIREFOX_PROFILE FIREFOX_MODE FIREFOX_REPLACE
 
 # ENGINE
 SHELL := /bin/bash
@@ -53,7 +57,7 @@ export MISE_VERSION STRICT_DESKTOP
 export XDG_CONFIG_HOME ?= $(HOME)/.config
 # One wrapper so dry-run, link, restow, unlink and verification share flags.
 STOW = bash "$(ROOT)/scripts/stow.sh" "$(ROOT)" "$(HOME)"
-.PHONY: show help supported writable bootstrap update install install-optional upgrade-packages plan plan-update link relink unlink fclean setup mise-update runtime-upgrade check test test-contract test-nvim macos-desktop
+.PHONY: show help supported writable bootstrap update install install-optional upgrade-packages plan plan-update link relink unlink fclean setup mise-update runtime-upgrade check test test-contract test-nvim macos-desktop apply-maccy list-firefox apply-firefox status-firefox uninstall-firefox
 show:
 	@printf '%s\n' "OS: $(UNAME_S) / $(DISTRO)" "Architecture: $(UNAME_M)" "Hostname: $(HOSTNAME)" "Platform: $(PLATFORM)" "Profile: $(PROFILE)" "Stow packages: $(STOW_PACKAGES)" "HOME: $(HOME)" "mise: $(MISE)"
 help:
@@ -70,7 +74,11 @@ help:
 	  'make check / test     Full environment check / isolated smoke tests' \
 	  'make test-contract    Offline Make control-flow tests (mocked commands)' \
 	  'make test-nvim        Optional networked Neovim plugin diagnostic (not CI)' \
-	  'make macos-desktop    Apply Maccy preferences (local macOS only)' \
+	  'make apply-maccy      Apply Maccy preferences (local macOS only; macos-desktop alias)' \
+	  'make list-firefox     List Firefox profiles' \
+	  'make apply-firefox FIREFOX_PROFILE=... [FIREFOX_MODE=safe] [FIREFOX_REPLACE=1]' \
+	  'make status-firefox FIREFOX_PROFILE=...' \
+	  'make uninstall-firefox FIREFOX_PROFILE=...' \
 	  'make unlink           Remove only selected Stow links; fclean is an alias' \
 	  'PROFILE=auto|default|thinkpad STRICT_DESKTOP=0|1'
 supported:
@@ -125,7 +133,18 @@ test-contract:
 test-nvim: supported
 	@MISE_BIN="$(MISE)" bash "$(ROOT)/scripts/tests/nvim-smoke.sh"
 
-# GUI preferences are intentionally not part of bootstrap/update or CI.
-macos-desktop: writable
-	@test "$(PLATFORM)" = macos || { echo "macos-desktop requires macOS." >&2; exit 2; }
-	@bash "$(ROOT)/scripts/maccy.sh"
+# App-specific settings: explicitly applied, never part of bootstrap/update.
+apply-maccy: writable
+	@test "$(PLATFORM)" = macos || { echo "apply-maccy requires macOS." >&2; exit 2; }
+	@bash "$(ROOT)/maccy/apply.sh"
+macos-desktop: apply-maccy
+
+list-firefox: supported
+	@bash "$(ROOT)/firefox/install.sh" list
+apply-firefox: writable
+	@case "$$FIREFOX_REPLACE" in 0) set -- ;; 1) set -- --replace ;; *) echo 'FIREFOX_REPLACE must be 0 or 1.' >&2; exit 2 ;; esac; \
+	  bash "$(ROOT)/firefox/install.sh" install --profile "$$FIREFOX_PROFILE" --mode "$$FIREFOX_MODE" "$$@"
+status-firefox: supported
+	@bash "$(ROOT)/firefox/install.sh" status --profile "$$FIREFOX_PROFILE"
+uninstall-firefox: writable
+	@bash "$(ROOT)/firefox/install.sh" uninstall --profile "$$FIREFOX_PROFILE"

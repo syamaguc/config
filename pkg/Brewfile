@@ -25,7 +25,6 @@ brew "htop"
 brew "fastfetch"
 # Git
 brew "git"
-brew "gh"
 brew "ghq"
 brew "git-lfs"
 brew "lazygit"

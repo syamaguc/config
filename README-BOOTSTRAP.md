@@ -35,7 +35,7 @@ Alacritty の Homebrew cask は無効化されているため、信頼できる�
 
 新規環境でも GUI サービス、SIP、アクセシビリティ、AquaSKK、システム設定の変更は自動で行わない。Neovim の LazyVim プラグインは初回起動時に導入される。必要なら `:Lazy restore` を実行する。CI は Neovim の実行ファイル、provider、必要ランタイム、Lua/JSON 構文まで検査する。`make test-nvim` は任意のネットワーク診断（CI 対象外）。Copilot 等の認証は手動。
 
-Firefox の UI は [個別の導入手順](firefox/README.md) に従う。Mac 実機で Maccy の設定を適用する場合は `make macos-desktop`。Karabiner のルール有効化・ログイン時起動・アクセシビリティ権限・OS ショートカットの競合解除は手動。
+Firefox の UI は両 OS 共通の `make list-firefox` / `make apply-firefox FIREFOX_PROFILE=...` で明示適用する（[個別の導入手順](firefox/README.md)）。Mac 実機で Maccy の設定を適用する場合は `make apply-maccy`（旧 `make macos-desktop` も利用可能）。どちらも bootstrap/update では実行しない。Karabiner のルール有効化・ログイン時起動・アクセシビリティ権限・OS ショートカットの競合解除は手動。
 
 ## 既存PC
 
@@ -94,7 +94,11 @@ Arch Linux と macOS 以外は構築・変更コマンドの対象外。XDG_CONF
 | `make test-contract` | オフライン、モックによる制御フロー試験（Python/Bash/Make） |
 | `make test` | 実ツールを利用する共通の静的・smoke test |
 | `make test-nvim` | 任意の隔離 Neovim プラグイン診断（CI 対象外） |
-| `make macos-desktop` | Mac 実機で Maccy の設定を明示適用 |
+| `make apply-maccy` | Mac 実機で Maccy の設定を明示適用（旧 macos-desktop は別名） |
+| `make list-firefox` | Firefox プロファイル一覧 |
+| `make apply-firefox FIREFOX_PROFILE=...` | Firefox CSS の適用 |
+| `make status-firefox FIREFOX_PROFILE=...` | Firefox CSS の状態確認 |
+| `make uninstall-firefox FIREFOX_PROFILE=...` | Firefox CSS の解除・バックアップ復元 |
 | `make unlink` / `make fclean` | 選択プロファイルのリンク解除のみ |
 
 `make check` は静的テスト用 PyYAML を uv キャッシュに導入する場合がある。`make test-nvim` は別の HOME、XDG、コピー設定を使用し、プラグインをダウンロードする。実際のユーザー辞書や Lazy ロックは変更しない。Neovim の各実行は独立したプロセスグループで管理し、終了後に残った子プロセスを停止してから一時ディレクトリを削除する。削除は最大10回試行し、最終的な失敗を無視しない。

@@ -12,14 +12,14 @@ Firefox Sync はブックマーク・履歴・拡張機能などを同期し、�
 5. ターミナルで実行する（Python 3 が必要）。
 
 ```sh
-cd ~/config/firefox
-bash install.sh list
+cd ~/config
+make list-firefox
 # about:support で確認した実際の絶対パスに置換
-PROFILE='/path/to/actual/profile'
-bash install.sh install --profile "$PROFILE"
+FIREFOX_PROFILE='/path/to/actual/profile'
+make apply-firefox FIREFOX_PROFILE="$FIREFOX_PROFILE"
 ```
 
-既存の userChrome.css がある場合は、初回は停止する。内容を確認して置き換える場合だけ `--replace` を付ける。元の CSS は `chrome/userChrome.css.before-dotfiles` として同じプロファイル内に保存され、アンインストール時に復元される。既存バックアップは上書きしない。
+既存の userChrome.css がある場合は、初回は停止する。内容を確認して置き換える場合だけ `FIREFOX_REPLACE=1` を追加する。元の CSS は `chrome/userChrome.css.before-dotfiles` として同じプロファイル内に保存され、アンインストール時に復元される。既存バックアップは上書きしない。
 
 Firefox を再起動。横幅 850 CSS px 以上の横タブ環境ではタブと拡張機能を1行に寄せ、URL欄を小さくする。URL欄はマウスオーバー・フォーカスで広がる設計。狭いウィンドウ等では通常の2行表示になる。URLと接続先はログイン・決済時などに必ず確認すること。
 
@@ -35,16 +35,16 @@ Firefox を再起動。横幅 850 CSS px 以上の横タブ環境ではタブと
 レイアウトが崩れる、URLバーが入力できない場合は Firefox を終了し、以下でCSSを切り替える。
 
 ```sh
-bash install.sh install --profile "$PROFILE" --mode safe
+make apply-firefox FIREFOX_PROFILE="$FIREFOX_PROFILE" FIREFOX_MODE=safe
 ```
 
-通常モードへ戻す場合は `--mode minimal`。
+通常モードへ戻す場合は `FIREFOX_MODE=minimal`。
 
 ## 解除 / 確認
 
 ```sh
-bash install.sh status --profile "$PROFILE"
-bash install.sh uninstall --profile "$PROFILE"
+make status-firefox FIREFOX_PROFILE="$FIREFOX_PROFILE"
+make uninstall-firefox FIREFOX_PROFILE="$FIREFOX_PROFILE"
 ```
 
 Firefoxを再起動する。解除はこのリポジトリのリンクのみを対象にし、バックアップがあれば復元する。CSS自体を完全に無効化したい場合は about:config の `toolkit.legacyUserProfileCustomizations.stylesheets` を false に戻す（他のCSSも無効になるので注意）。手動設定した表示密度等は必要に応じて Firefox 内で戻す。
@@ -53,7 +53,7 @@ Firefoxを再起動する。解除はこのリポジトリのリンクのみを�
 
 リポジトリ内の CSS を編集して Firefox を再起動するだけで反映される。別端末では初回のみ各プロファイルにリンクする。リポジトリを移動したらリンクを再作成すること。既存リンクが旧パスを指す場合は手動で確認する。
 
-Makefile / Stow / make update には組み込まない。既存の Firefox データ、prefs.js、user.js、userContent.css、extensions、Cookie、パスワード、閲覧履歴は変更しない。userContent.css はサイトの見た目を変えないため同梱しない。
+Makefile の個別ターゲットから適用する。Stow / make bootstrap / make update には組み込まない。従来の `firefox/install.sh` も利用できる。既存の Firefox データ、prefs.js、user.js、userContent.css、extensions、Cookie、パスワード、閲覧履歴は変更しない。userContent.css はサイトの見た目を変えないため同梱しない。
 
 userChrome.css は Firefox の非公式カスタマイズ機構。内部 UI の変更で動かなくなる場合がある。実機の描画検証は未実施。安全モードまたは解除で復旧できる。
 
