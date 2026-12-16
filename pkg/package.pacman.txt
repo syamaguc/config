@@ -4,6 +4,7 @@ base-devel
 fontconfig
 curl
 git
+github-cli
 inetutils
 pacman-contrib
 reflector
