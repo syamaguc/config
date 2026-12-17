@@ -1,11 +1,13 @@
 [Unit]
 Description=KEIBA SCIENCE Quarto Preview
 After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=3
 
 [Service]
 Type=simple
 WorkingDirectory=%h/ghq/github.com/syamaguc/keiba-science
-Environment="PATH=$(dirname "$(command -v uv)"):%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="PATH=%h/.local/share/mise/installs/uv/latest/uv-x86_64-unknown-linux-musl:%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
 ExecStart=/usr/bin/make preview
 Restart=on-failure
 RestartSec=5
