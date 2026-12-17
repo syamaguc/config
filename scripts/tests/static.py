@@ -8,6 +8,7 @@ from pathlib import Path
 
 root = Path(sys.argv[1])
 files = [*sorted((root / 'alacritty/.config/alacritty').glob('*.toml')),
+         root / 'aerospace/.config/aerospace/aerospace.toml',
          root / 'mise/.config/mise/config.toml',
          root / 'nvim/.config/nvim/lazyvim.json',
          root / 'nvim/.config/nvim/lazy-lock.json',

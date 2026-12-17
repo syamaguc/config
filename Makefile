@@ -2,7 +2,7 @@
 COMMON = git zsh nvim
 ADDITIONAL = lazygit tmux alacritty ranger mise bin
 ARCH_LINUX = x i3 polybar picom rofi conky libskk dunst greenclip systemd
-MAC_OS = yabai skhd sketchybar karabiner
+MAC_OS = yabai skhd sketchybar karabiner aerospace
 THINKPAD = thinkpad
 THINKPAD_HOSTNAME = ThinkPad-E14-Gen3
 PROFILE ?= auto

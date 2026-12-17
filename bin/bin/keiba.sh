@@ -26,7 +26,7 @@ if ! tmux has-session -t "$SESSION" 2>/dev/null; then
 
   # Quarto Blog Preview
   tmux send-keys -t "$SESSION:Blog" \
-    'ssh -t blog "cd ~/ghq/github.com/syamaguc/keiba-blog && make preview"' C-m
+    'if ssh linux "curl -fsS --max-time 5 http://127.0.0.1:4200/ >/dev/null"; then ssh -NT blog; else ssh -t blog "cd ~/ghq/github.com/syamaguc/keiba-blog && make preview"; fi' C-m
 
   # Windows
   tmux send-keys -t "$SESSION:Windows" \

@@ -1,0 +1,60 @@
+#!/bin/bash
+# Switch desktop managers without changing either configuration or uninstalling anything.
+set -euo pipefail
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+[[ $(uname -s) == Darwin ]] || { echo 'wm-switch requires macOS.' >&2; exit 2; }
+wait_stopped() {
+  local name=$1 i
+  for ((i=0; i<40; i++)); do
+    if ! pgrep -x "$name" >/dev/null; then return 0; fi
+    sleep 0.25
+  done
+  echo "$name is still running; refusing to start a second WM." >&2
+  return 1
+}
+case "${1:-}" in
+  aerospace)
+    command -v aerospace >/dev/null
+    if command -v skhd >/dev/null; then skhd --stop-service || true; fi
+    if command -v yabai >/dev/null; then yabai --stop-service || true; fi
+    wait_stopped skhd
+    wait_stopped yabai
+    open -a AeroSpace
+    for ((i=0; i<40; i++)); do
+      if aerospace list-workspaces --focused >/dev/null 2>&1; then
+        aerospace reload-config
+        sketchybar --reload
+        exit 0
+      fi
+      sleep 0.25
+    done
+    echo 'AeroSpace not ready; check Accessibility and config, or run wm-switch yabai.' >&2
+    exit 1
+    ;;
+  yabai)
+    command -v yabai >/dev/null
+    command -v skhd >/dev/null
+    if pgrep -x AeroSpace >/dev/null; then
+      osascript -e 'quit app "AeroSpace"'
+    fi
+    wait_stopped AeroSpace
+    if ! pgrep -x yabai >/dev/null; then yabai --start-service; fi
+    if ! pgrep -x skhd >/dev/null; then skhd --start-service; fi
+    for ((i=0; i<40; i++)); do
+      if yabai -m query --spaces >/dev/null 2>&1; then
+        sketchybar --reload
+        exit 0
+      fi
+      sleep 0.25
+    done
+    echo 'yabai not ready; check service status.' >&2
+    exit 1
+    ;;
+  status)
+    for name in AeroSpace yabai skhd; do
+      if pgrep -x "$name" >/dev/null; then state=running; else state=stopped; fi
+      printf '%-12s %s\n' "$name" "$state"
+    done
+    ;;
+  *) echo 'Usage: wm-switch aerospace|yabai|status' >&2; exit 2 ;;
+esac

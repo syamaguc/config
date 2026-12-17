@@ -16,7 +16,7 @@ HOME = Path.home()
 XDG = Path(os.environ.get('XDG_CONFIG_HOME', HOME / '.config'))
 REPO = Path(os.environ.get('DOTFILES_ROOT', HOME / 'config'))
 MAC = platform.system() == 'Darwin'
-APPS = ('i3', 'alacritty', 'firefox', 'nvim', 'tmux', 'skhd')
+APPS = ('i3', 'alacritty', 'firefox', 'nvim', 'tmux', 'skhd', 'aerospace')
 rows = []
 QUIET = False
 
@@ -351,6 +351,27 @@ def skhd():
         if m: add('skhd',m[1],'binding',('mode ' if m[2]==';' else '')+m[3],str(p))
 
 
+def aerospace():
+    p = find(HOME/'.aerospace.toml', XDG/'aerospace/aerospace.toml',
+             REPO/'aerospace/.config/aerospace/aerospace.toml')
+    with p.open('rb') as f:
+        data = tomllib.load(f)
+    for mode, config in data.get('mode', {}).items():
+        for key, action in config.get('binding', {}).items():
+            if isinstance(action, list):
+                action = ' ; '.join(map(str, action))
+            add('aerospace', key, mode, action, str(p))
+
+
+def mac_wm():
+    try:
+        if cmd('aerospace', 'list-workspaces', '--focused').strip():
+            return 'aerospace'
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return 'skhd'
+
+
 def main():
     global QUIET
     parser = argparse.ArgumentParser(description=__doc__)
@@ -363,7 +384,7 @@ def main():
     parser.add_argument('--quiet', action='store_true', help='hide informational notes; keep warnings and errors')
     args = parser.parse_args()
     QUIET = args.quiet
-    apps = (('skhd' if MAC else 'i3'),'alacritty','firefox','nvim','tmux') if args.app=='all' else (args.app,)
+    apps = ((mac_wm() if MAC else 'i3'),'alacritty','firefox','nvim','tmux') if args.app=='all' else (args.app,)
     failures = 0
     for app in apps:
         try:

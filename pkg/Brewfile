@@ -1,6 +1,7 @@
 # EDIT HERE: macOS packages; shared by install/check.
 tap "asmvik/formulae"
 tap "felixkratz/formulae"
+tap "nikitabobko/tap"
 # Core utilities
 brew "bash"
 brew "coreutils"
@@ -39,6 +40,7 @@ brew "asmvik/formulae/yabai", trusted: true
 brew "asmvik/formulae/skhd", trusted: true
 brew "felixkratz/formulae/sketchybar", trusted: true
 # GUI
+cask "nikitabobko/tap/aerospace"
 cask "maccy"
 cask "alt-tab"
 cask "aquaskk"

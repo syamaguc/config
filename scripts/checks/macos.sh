@@ -1,5 +1,5 @@
 # EDIT HERE: macOS-specific requirements.
-REQUIRED_COMMANDS=(brew yabai skhd sketchybar SwitchAudioSource pbcopy pbpaste choose)
+REQUIRED_COMMANDS=(brew yabai skhd aerospace sketchybar SwitchAudioSource pbcopy pbpaste choose)
 alacritty_path() {
     if command -v alacritty >/dev/null 2>&1; then command -v alacritty
     elif [[ -x /Applications/Alacritty.app/Contents/MacOS/alacritty ]]; then printf '%s\n' /Applications/Alacritty.app/Contents/MacOS/alacritty
@@ -17,6 +17,7 @@ run_platform_checks() {
     check 'Brewfile Ruby syntax' ruby -c "$ROOT/pkg/Brewfile"
     check 'yabai version' yabai --version
     check 'skhd version' skhd --version
+    check 'AeroSpace version' aerospace --version
     check 'SketchyBar version' sketchybar --version
     check_log 'SketchyBar mock startup' bash "$ROOT/scripts/tests/sketchybar-smoke.sh"
     check 'tmux-256color terminfo' infocmp tmux-256color

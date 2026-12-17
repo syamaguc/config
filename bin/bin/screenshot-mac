@@ -1,0 +1,4 @@
+#!/bin/bash
+set -euo pipefail
+mkdir -p "$HOME/Pictures/Screenshot"
+exec /usr/sbin/screencapture -i "$HOME/Pictures/Screenshot/$(date +%Y%m%d-%H%M%S).png"

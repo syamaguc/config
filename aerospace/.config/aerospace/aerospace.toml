@@ -1,0 +1,112 @@
+config-version = 2
+# wm-switch controls the running WM. Keep login startup manual during the trial.
+start-at-login = true
+after-startup-command = ['exec-and-forget sketchybar --reload']
+exec-on-workspace-change = [
+  '/bin/bash',
+  '-c',
+  'sketchybar --trigger aerospace_workspace_change FOCUSED="$AEROSPACE_FOCUSED_WORKSPACE"',
+]
+persistent-workspaces = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
+default-root-container-layout = 'tiles'
+default-root-container-orientation = 'auto'
+enable-normalization-flatten-containers = true
+enable-normalization-opposite-orientation-for-nested-containers = true
+on-focused-monitor-changed = []
+key-mapping.preset = 'qwerty'
+automatically-unhide-macos-hidden-apps = false
+
+[gaps]
+inner.horizontal = 12
+inner.vertical = 12
+outer.left = 7
+outer.right = 7
+outer.top = 7
+outer.bottom = 42
+
+[mode.main.binding]
+cmd-h = 'focus left'
+cmd-j = 'focus down'
+cmd-k = 'focus up'
+cmd-l = 'focus right'
+cmd-shift-h = 'move left'
+cmd-shift-j = 'move down'
+cmd-shift-k = 'move up'
+cmd-shift-l = 'move right'
+
+# Workspaces
+cmd-1 = 'workspace 1'
+cmd-2 = 'workspace 2'
+cmd-3 = 'workspace 3'
+cmd-4 = 'workspace 4'
+cmd-5 = 'workspace 5'
+cmd-6 = 'workspace 6'
+cmd-7 = 'workspace 7'
+cmd-8 = 'workspace 8'
+cmd-9 = 'workspace 9'
+
+# Move and follow
+cmd-shift-1 = 'move-node-to-workspace --focus-follows-window 1'
+cmd-shift-2 = 'move-node-to-workspace --focus-follows-window 2'
+cmd-shift-3 = 'move-node-to-workspace --focus-follows-window 3'
+cmd-shift-4 = 'move-node-to-workspace --focus-follows-window 4'
+cmd-shift-5 = 'move-node-to-workspace --focus-follows-window 5'
+cmd-shift-6 = 'move-node-to-workspace --focus-follows-window 6'
+cmd-shift-7 = 'move-node-to-workspace --focus-follows-window 7'
+cmd-shift-8 = 'move-node-to-workspace --focus-follows-window 8'
+cmd-shift-9 = 'move-node-to-workspace --focus-follows-window 9'
+
+cmd-esc = 'fullscreen'
+cmd-shift-q = 'close'
+cmd-space = 'exec-and-forget $HOME/bin/launcher-mac'
+alt-space = 'exec-and-forget $HOME/bin/keybinds-mac'
+alt-shift-q = 'exec-and-forget $HOME/bin/power-mac.sh'
+cmd-enter = 'exec-and-forget open -na Alacritty'
+cmd-shift-enter = 'exec-and-forget open -a Firefox'
+cmd-shift-w = 'exec-and-forget /Applications/Firefox.app/Contents/MacOS/firefox -private-window'
+cmd-shift-c = 'reload-config'
+cmd-shift-r = ['reload-config', 'exec-and-forget sketchybar --reload']
+cmd-p = 'exec-and-forget $HOME/bin/screenshot-mac'
+# Reuse the installed skhd CLI for native lock-screen shortcut; daemon is not needed.
+cmd-shift-z = 'exec-and-forget skhd -k "ctrl + cmd - q"'
+cmd-o = 'mode layout'
+# Previously disabled in skhd; use an explicit binding here for resize mode.
+cmd-shift-o = 'mode resize'
+
+[mode.layout.binding]
+h = ['layout horizontal', 'mode main']
+v = ['layout vertical', 'mode main']
+s = ['layout accordion', 'mode main']
+b = ['layout tiles', 'mode main']
+f = ['layout floating tiling', 'mode main']
+0 = ['balance-sizes', 'mode main']
+esc = 'mode main'
+enter = 'mode main'
+
+[mode.resize.binding]
+left = 'resize width -20'
+right = 'resize width +20'
+up = 'resize height -20'
+down = 'resize height +20'
+esc = 'mode main'
+enter = 'mode main'
+
+# =============================================================================
+# Floating applications
+# =============================================================================
+
+[[on-window-detected]]
+if.app-id = 'com.apple.systempreferences'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.calculator'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.finder'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'org.deskflow.deskflow'
+run = ['layout floating', 'move-node-to-workspace 9']
