@@ -25,6 +25,7 @@ if [[ "$SHOW_FRONT_APP" == 1 ]]; then source "$ITEM_DIR/front_app.sh"; fi
 source "$ITEM_DIR/clock.sh"
 if [[ "$SHOW_CPU" == 1 ]]; then source "$ITEM_DIR/cpu.sh"; fi
 if [[ "$SHOW_MEMORY" == 1 ]]; then source "$ITEM_DIR/memory.sh"; fi
+source "$ITEM_DIR/updates.sh"
 if [[ "$SHOW_AUDIO" == 1 ]]; then source "$ITEM_DIR/audio.sh"; fi
 source "$ITEM_DIR/volume.sh"
 if [[ "$SHOW_BATTERY" == 1 ]]; then source "$ITEM_DIR/battery.sh"; fi

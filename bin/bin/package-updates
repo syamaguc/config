@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Shared, non-blocking update count for Polybar and SketchyBar."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import platform
+import subprocess
+import sys
+import tempfile
+import time
+
+OS = platform.system()
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "package-updates"
+STATE = CACHE / f"{OS}.json"
+LOCK = CACHE / f"{OS}.lock"
+INTERVAL = 3600
+RETRY = 300
+MAX_AGE = 7200
+ICON = "󰏔"
+
+# GUI-launched processes may not inherit the interactive shell's PATH.
+if OS == "Darwin":
+    os.environ["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", "/usr/bin:/bin")
+
+
+def read_state():
+    try:
+        state = json.loads(STATE.read_text())
+        if not isinstance(state, dict):
+            return {}
+        checked = state.get("checked")
+        count = state.get("count")
+        if type(checked) not in (int, float) or not (0 <= checked <= time.time()):
+            return {}
+        if count is not None and (type(count) is not int or count < 0):
+            return {}
+        return state
+    except (OSError, ValueError):
+        return {}
+
+
+def fresh(state):
+    interval = RETRY if state.get("count") is None else INTERVAL
+    return time.time() - state.get("checked", 0) < interval
+
+
+def run(args, timeout=300):
+    return subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          text=True, timeout=timeout, check=False)
+
+
+def count_updates():
+    if OS == "Linux":
+        result = run(["checkupdates", "--nocolor"])
+        if result.returncode == 2:
+            return 0
+    elif OS == "Darwin":
+        result = run(["brew", "update"])
+        if result.returncode != 0:
+            raise RuntimeError(result.stderr.strip() or "brew update failed")
+        result = run(["brew", "outdated", "--quiet"])
+    else:
+        raise RuntimeError(f"Unsupported OS: {OS}")
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip() or "Update check failed")
+    return sum(bool(line.strip()) for line in result.stdout.splitlines())
+
+
+def write_state(state):
+    with tempfile.NamedTemporaryFile(mode="w", dir=CACHE, delete=False) as f:
+        tmp = Path(f.name)
+        try:
+            json.dump(state, f)
+            f.flush()
+            os.replace(tmp, STATE)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+def refresh(force=False):
+    CACHE.mkdir(parents=True, exist_ok=True)
+    with LOCK.open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | (0 if force else fcntl.LOCK_NB))
+        except BlockingIOError:
+            return 0  # Another bar or refresh already owns the lock.
+        if not force and fresh(read_state()):
+            return 0
+        try:
+            count = count_updates()
+            error = None
+        except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
+            count, error = None, str(exc)
+        write_state({"count": count, "checked": time.time(), "error": error})
+        if force:
+            print(count if count is not None else error, file=sys.stdout if error is None else sys.stderr)
+        return int(error is not None)
+
+
+def display_count():
+    state = read_state()
+    if not fresh(state):
+        # New session + closed stdio: do not keep the bar script waiting or
+        # leave the worker in SketchyBar's timed script process group.
+        try:
+            subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "worker"],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+        except OSError:
+            pass
+    if time.time() - state.get("checked", 0) >= MAX_AGE:
+        return None
+    return state.get("count")
+
+
+def color(count):
+    if count is None or count == 0:
+        return "565f89"
+    if count >= 50:
+        return "f7768e"
+    if count >= 10:
+        return "e0af68"
+    return "9ece6a"
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) == 2 else ""
+    if mode in ("worker", "refresh"):
+        return refresh(force=mode == "refresh")
+    if mode not in ("polybar", "sketchybar"):
+        print("Usage: package-updates polybar|sketchybar|refresh", file=sys.stderr)
+        return 2
+    count = display_count()
+    label = "?" if count is None else str(count)
+    rgb = color(count)
+    if mode == "polybar":
+        print(f"%{{F#{rgb}}}{ICON} {label}%{{F-}}")
+        return 0
+    return subprocess.call(["sketchybar", "--set", "updates", f"label={label}",
+                            f"label.color=0xff{rgb}", f"icon.color=0xff{rgb}"])
+
+
+if __name__ == "__main__":
+    sys.exit(main())
