@@ -1,0 +1,14 @@
+[Unit]
+Description=KEIBA SCIENCE Quarto Preview
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/ghq/github.com/syamaguc/keiba-science
+Environment="PATH=$(dirname "$(command -v uv)"):%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=/usr/bin/make preview
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
