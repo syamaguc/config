@@ -64,7 +64,22 @@ JetBrainsMono Nerd Font に統一。Arch は Source Han Sans JP・Liberation・N
 
 `Leader` = `Space` (Neovim)、`Prefix` = `Ctrl+a` (tmux)。複数のキーを空白で区切った表記は順番に入力する。
 
-### Desktop (i3 / skhd)
+### Desktop (i3 / AeroSpace / yabai fallback)
+
+Mac は AeroSpace を標準とし、yabai / skhd の設定も残す。初回の切り替えはログイン中の Mac で実行する（CI では実行しない）。
+
+```sh
+# After make relink, while AeroSpace is running (migration from native login item):
+aerospace reload-config
+~/bin/wm-switch aerospace
+# Switch back, including the next login:
+~/bin/wm-switch yabai
+~/bin/wm-switch status
+```
+
+AeroSpace の `start-at-login` は false 固定。`wm-switch` はユーザーの LaunchAgent を作成・解除し、yabai / skhd のサービスと排他的に管理する。設定ファイルやパッケージは削除しない。macOS のログイン項目に手動追加した AeroSpace は削除すること。`wm-switch` は実機の GUI セッションでのみ利用する。切り替え後に再ログインして確認する。
+
+Mac の Gyazo は `Cmd+Shift+P`、全画面は `Cmd+Esc`、リサイズは `Cmd+R`、レイアウトは `Cmd+O` → `H/V/S/T/F`。Accordion は i3 の stacking / tabbed に近いが同一ではない。
 
 `Mod` = Linux Super / Mac 左 Cmd。以下の操作キーは両 OS 共通。
 

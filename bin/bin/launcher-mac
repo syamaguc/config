@@ -40,7 +40,6 @@ selected=$(printf '%s\n' "${labels[@]}" | "$HOME/bin/choose-menu" -p Application
 [[ -n "$selected" ]] || exit 0
 for i in "${!labels[@]}"; do
   if [[ ${labels[i]} == "$selected" ]]; then
-    #exec /usr/bin/open "${apps[i]}"
     if [[ "${apps[i]}" == "$finder" ]]; then
       exec /usr/bin/open -a Finder "$HOME"
     fi

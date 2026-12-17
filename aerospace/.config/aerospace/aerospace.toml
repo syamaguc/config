@@ -1,6 +1,6 @@
 config-version = 2
-# wm-switch controls the running WM. Keep login startup manual during the trial.
-start-at-login = true
+# Login startup is managed by wm-switch (local LaunchAgent, not tracked).
+start-at-login = false
 after-startup-command = ['exec-and-forget sketchybar --reload']
 exec-on-workspace-change = [
   '/bin/bash',
@@ -16,6 +16,8 @@ on-focused-monitor-changed = []
 key-mapping.preset = 'qwerty'
 automatically-unhide-macos-hidden-apps = false
 
+exec.env-vars = { PATH = '/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:${PATH}' }
+
 [gaps]
 inner.horizontal = 12
 inner.vertical = 12
@@ -25,10 +27,10 @@ outer.top = 7
 outer.bottom = 42
 
 [mode.main.binding]
-cmd-h = 'focus left'
-cmd-j = 'focus down'
-cmd-k = 'focus up'
-cmd-l = 'focus right'
+cmd-h = 'focus --boundaries all-monitors-outer-frame left'
+cmd-j = 'focus --boundaries all-monitors-outer-frame down'
+cmd-k = 'focus --boundaries all-monitors-outer-frame up'
+cmd-l = 'focus --boundaries all-monitors-outer-frame right'
 cmd-shift-h = 'move left'
 cmd-shift-j = 'move down'
 cmd-shift-k = 'move up'
@@ -56,7 +58,7 @@ cmd-shift-7 = 'move-node-to-workspace --focus-follows-window 7'
 cmd-shift-8 = 'move-node-to-workspace --focus-follows-window 8'
 cmd-shift-9 = 'move-node-to-workspace --focus-follows-window 9'
 
-cmd-esc = 'fullscreen'
+cmd-esc = 'fullscreen --no-outer-gaps'
 cmd-shift-q = 'close'
 cmd-space = 'exec-and-forget $HOME/bin/launcher-mac'
 alt-space = 'exec-and-forget $HOME/bin/keybinds-mac'
@@ -67,16 +69,19 @@ cmd-shift-w = 'exec-and-forget /Applications/Firefox.app/Contents/MacOS/firefox 
 cmd-shift-c = 'reload-config'
 cmd-shift-r = ['reload-config', 'exec-and-forget sketchybar --reload']
 cmd-p = 'exec-and-forget $HOME/bin/screenshot-mac'
+cmd-shift-p = 'exec-and-forget open -a Gyazo'
 # Reuse the installed skhd CLI for native lock-screen shortcut; daemon is not needed.
 cmd-shift-z = 'exec-and-forget skhd -k "ctrl + cmd - q"'
 cmd-o = 'mode layout'
-# Previously disabled in skhd; use an explicit binding here for resize mode.
+# Match i3; retain the previous AeroSpace shortcut as an alias.
+cmd-r = 'mode resize'
 cmd-shift-o = 'mode resize'
 
 [mode.layout.binding]
-h = ['layout horizontal', 'mode main']
-v = ['layout vertical', 'mode main']
-s = ['layout accordion', 'mode main']
+h = ['layout h_tiles', 'mode main']
+v = ['layout v_tiles', 'mode main']
+s = ['layout v_accordion', 'mode main']
+t = ['layout h_accordion', 'mode main']
 b = ['layout tiles', 'mode main']
 f = ['layout floating tiling', 'mode main']
 0 = ['balance-sizes', 'mode main']

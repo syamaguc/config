@@ -41,6 +41,7 @@ brew "asmvik/formulae/skhd", trusted: true
 brew "felixkratz/formulae/sketchybar", trusted: true
 # GUI
 cask "nikitabobko/tap/aerospace"
+cask "gyazo"
 cask "maccy"
 cask "alt-tab"
 cask "aquaskk"

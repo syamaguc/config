@@ -81,6 +81,7 @@ lcmd + shift - return : open -a "Firefox"
 
 lcmd - p : mkdir -p "$HOME/Pictures/Screenshot"; \
     screencapture -i "$HOME/Pictures/Screenshot/$(date +%Y%m%d-%H%M%S).png"
+lcmd + shift - p : open -a Gyazo
 
 # =============================================================================
 # Lock screen

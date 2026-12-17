@@ -1,59 +1,136 @@
 #!/bin/bash
-# Switch desktop managers without changing either configuration or uninstalling anything.
+# Select one window manager for this session and future logins.
 set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 [[ $(uname -s) == Darwin ]] || { echo 'wm-switch requires macOS.' >&2; exit 2; }
+domain="gui/$(id -u)"
+agents="$HOME/Library/LaunchAgents"
+label=local.dotfiles.aerospace
+agent="$agents/$label.plist"
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
+managed="$state_dir/wm-login-managed"
+fail() { echo "wm-switch: $*" >&2; exit 1; }
+loaded() { launchctl print "$domain/$1" >/dev/null 2>&1; }
+registered() { [[ -e "$agents/$1.plist" || -L "$agents/$1.plist" ]] || loaded "$1"; }
+remove_agent() {
+  local name=$1
+  if loaded "$name"; then launchctl bootout "$domain/$name"; fi
+  if loaded "$name"; then fail "$name remains loaded"; fi
+  rm -f "$agents/$name.plist"
+}
 wait_stopped() {
   local name=$1 i
   for ((i=0; i<40; i++)); do
     if ! pgrep -x "$name" >/dev/null; then return 0; fi
     sleep 0.25
   done
-  echo "$name is still running; refusing to start a second WM." >&2
-  return 1
+  fail "$name is still running; refusing to start a second WM."
+}
+stop_legacy() {
+  local name=$1
+  if registered "homebrew.mxcl.$name"; then brew services stop "$name"; fi
+  if command -v "$name" >/dev/null; then "$name" --stop-service >/dev/null 2>&1 || true; fi
+  case "$name" in
+    yabai) remove_agent com.asmvik.yabai ;;
+    skhd) remove_agent com.koekeishiya.skhd; remove_agent com.asmvik.skhd ;;
+  esac
+  if registered "homebrew.mxcl.$name"; then fail "Homebrew $name is still registered"; fi
+  wait_stopped "$name"
+}
+check_config() {
+  local config=$1
+  [[ -f "$config" ]] || fail "Missing AeroSpace config: $config"
+  grep -Eq '^[[:space:]]*start-at-login[[:space:]]*=[[:space:]]*false([[:space:]]*(#.*)?)$' "$config" ||
+    fail 'Set start-at-login = false in the active AeroSpace config; wm-switch owns login startup.'
+}
+reload_aerospace() {
+  local config
+  config=$(aerospace config --config-path)
+  check_config "$config"
+  aerospace reload-config
+}
+install_agent() {
+  local tmp
+  mkdir -p "$agents"
+  tmp=$(mktemp "$agents/.aerospace.XXXXXX")
+  cat > "$tmp" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>local.dotfiles.aerospace</string>
+  <key>ProgramArguments</key>
+  <array><string>/usr/bin/open</string><string>-a</string><string>AeroSpace</string></array>
+  <key>RunAtLoad</key><true/>
+</dict>
+</plist>
+PLIST
+  if ! plutil -lint "$tmp" >/dev/null; then rm -f "$tmp"; fail 'Invalid LaunchAgent'; fi
+  remove_agent "$label"
+  mv "$tmp" "$agent"
+  launchctl enable "$domain/$label"
+  launchctl bootstrap "$domain" "$agent"
 }
 case "${1:-}" in
   aerospace)
     command -v aerospace >/dev/null
-    if command -v skhd >/dev/null; then skhd --stop-service || true; fi
-    if command -v yabai >/dev/null; then yabai --stop-service || true; fi
-    wait_stopped skhd
-    wait_stopped yabai
+    # Validate config before stopping the current manager.
+    config="${XDG_CONFIG_HOME:-$HOME/.config}/aerospace/aerospace.toml"
+    if [[ -f "$HOME/.aerospace.toml" ]]; then config="$HOME/.aerospace.toml"; fi
+    if pgrep -x AeroSpace >/dev/null; then config=$(aerospace config --config-path); fi
+    check_config "$config"
+    stop_legacy skhd
+    stop_legacy yabai
     open -a AeroSpace
     for ((i=0; i<40; i++)); do
       if aerospace list-workspaces --focused >/dev/null 2>&1; then
-        aerospace reload-config
+        reload_aerospace
+        # Older AeroSpace versions used this native login plist.
+        remove_agent bobko.aerospace
+        install_agent
+        mkdir -p "$state_dir"
+        touch "$managed"
         sketchybar --reload
         exit 0
       fi
       sleep 0.25
     done
-    echo 'AeroSpace not ready; check Accessibility and config, or run wm-switch yabai.' >&2
-    exit 1
+    fail 'AeroSpace not ready; check Accessibility and config.'
     ;;
   yabai)
     command -v yabai >/dev/null
     command -v skhd >/dev/null
+    # Reload while running to unregister AeroSpace's own login item.
     if pgrep -x AeroSpace >/dev/null; then
-      osascript -e 'quit app "AeroSpace"'
+      reload_aerospace
+    elif [[ ! -f "$managed" ]]; then
+      fail 'Run wm-switch aerospace once to migrate native login startup before switching to yabai.'
     fi
+    remove_agent "$label"
+    remove_agent bobko.aerospace
+    mkdir -p "$state_dir"
+    touch "$managed"
+    if pgrep -x AeroSpace >/dev/null; then osascript -e 'quit app "AeroSpace"'; fi
     wait_stopped AeroSpace
     if ! pgrep -x yabai >/dev/null; then yabai --start-service; fi
     if ! pgrep -x skhd >/dev/null; then skhd --start-service; fi
     for ((i=0; i<40; i++)); do
-      if yabai -m query --spaces >/dev/null 2>&1; then
+      if yabai -m query --spaces >/dev/null 2>&1 && pgrep -x skhd >/dev/null; then
         sketchybar --reload
         exit 0
       fi
       sleep 0.25
     done
-    echo 'yabai not ready; check service status.' >&2
-    exit 1
+    fail 'yabai/skhd not ready; check service status.'
     ;;
   status)
     for name in AeroSpace yabai skhd; do
       if pgrep -x "$name" >/dev/null; then state=running; else state=stopped; fi
       printf '%-12s %s\n' "$name" "$state"
+    done
+    echo 'Login agents (registered):'
+    for name in "$label" bobko.aerospace com.asmvik.yabai com.koekeishiya.skhd com.asmvik.skhd homebrew.mxcl.yabai homebrew.mxcl.skhd; do
+      if registered "$name"; then printf '  %s\n' "$name"; fi
     done
     ;;
   *) echo 'Usage: wm-switch aerospace|yabai|status' >&2; exit 2 ;;

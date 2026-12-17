@@ -30,6 +30,8 @@ jobs:
         run: python3 scripts/tests/bootstrap-contract.py
       - name: Test AUR transport retry (offline)
         run: bash scripts/tests/aur-retry-test.sh
+      - name: Test macOS WM switch (offline)
+        run: python3 scripts/tests/wm-switch-test.py
 
   archlinux:
     name: ${{ matrix.name }} - clean bootstrap and update
