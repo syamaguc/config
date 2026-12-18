@@ -12,11 +12,33 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: bootstrap-${{ github.workflow }}-${{ github.ref }}
+  group: bootstrap-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Classify changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      quick: ${{ steps.policy.outputs.quick }}
+      full: ${{ steps.policy.outputs.full }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Choose test tiers
+        id: policy
+        env:
+          CI_EVENT: ${{ github.event_name }}
+          CI_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CI_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 scripts/ci/changes.py
+
   workflow-lint:
+    needs: changes
+    if: needs.changes.outputs.quick == 'true'
     name: Workflow lint
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -26,6 +48,16 @@ jobs:
           persist-credentials: false
       - name: Validate GitHub Actions syntax
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -color
+      - name: Test CI change classification
+        run: python3 scripts/tests/ci-policy-test.py
+      - name: Validate tracked Bash scripts
+        shell: bash
+        run: |
+          git ls-files -z -- '*.sh' 'bin/bin/*' | while IFS= read -r -d '' path; do
+            if [[ -f "$path" && ! -L "$path" ]] && head -n 1 -- "$path" | grep -Eq '^#!.*[/[:space:]]bash([[:space:]]|$)'; then
+              bash -n "$path"
+            fi
+          done
       - name: Test bootstrap control flow (mocked package managers)
         run: python3 scripts/tests/bootstrap-contract.py
       - name: Test AUR transport retry (offline)
@@ -34,6 +66,8 @@ jobs:
         run: python3 scripts/tests/wm-switch-test.py
 
   archlinux:
+    needs: [changes, workflow-lint]
+    if: needs.changes.outputs.full == 'true'
     name: ${{ matrix.name }} - clean bootstrap and update
     strategy:
       fail-fast: false
@@ -70,6 +104,8 @@ jobs:
             archlinux:base-devel bash /ci/bootstrap.sh /tmp/config.bundle
 
   macos:
+    needs: [changes, workflow-lint]
+    if: needs.changes.outputs.full == 'true'
     name: macOS (${{ matrix.arch }}) - clean dotfiles and update
     strategy:
       fail-fast: false
