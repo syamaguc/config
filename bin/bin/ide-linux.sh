@@ -10,19 +10,19 @@ fi
 
 session=ide
 for session in ide ide-shared; do
-  if ! tmux has-session -t "=$session" 2>/dev/null; then
+  if ! ide_exists "$session"; then
     continue
   fi
-  if [[ $(tmux show-options -qv -t "=$session" @ide-shared) == 1 ]]; then
+  if [[ $(tmux show-options -qv -t "$session:" @ide-shared) == 1 ]]; then
     printf '%s\n' "$session"
     exit
   fi
 done
 session=ide
-if tmux has-session -t '=ide' 2>/dev/null; then
+if ide_exists ide; then
   session=ide-shared
 fi
-if tmux has-session -t "=$session" 2>/dev/null; then
+if ide_exists "$session"; then
   echo 'ide と ide-shared は使用中です。既存セッションを確認してください。' >&2
   exit 1
 fi
@@ -54,7 +54,7 @@ layout() {
   work=$(tmux display-message -p -t "$target" '#{pane_id}')
   local args=()
   if [[ $1 == 1 ]]; then
-  # shellcheck disable=SC2016
+    # shellcheck disable=SC2016
     args=(/bin/bash -c 'journalctl --user -fu jupyterlab; exec "${SHELL:-/bin/bash}" -l')
   fi
   top=$(tmux split-window -d -b "$2" -P -F '#{pane_id}' -t "$work" -c '#{pane_current_path}' "${args[@]}")
@@ -70,7 +70,7 @@ layout() {
 }
 
 tmux new-session -d -s "$session" -n Work -x 160 -y 48 -c "$HOME"
-tmux set-option -t "=$session" renumber-windows off
+tmux set-option -t "$session:" renumber-windows off
 tmux move-window -s "$session:" -t "$session:9"
 tmux set-option -w -t "$session:9" automatic-rename off
 tmux set-option -w -t "$session:9" allow-rename off
@@ -94,5 +94,5 @@ window 7 Manga "$(project "$root/manga-lab")"
 layout 7 -v 'make api' 'make web'
 window 8 Config "$(project "$HOME/config" "$root/config")"
 tmux select-window -t "$session:3"
-tmux set-option -t "=$session" @ide-shared 1
+tmux set-option -t "$session:" @ide-shared 1
 printf '%s\n' "$session"

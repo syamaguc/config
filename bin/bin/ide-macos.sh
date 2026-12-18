@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 if [[ ${1:-} == mac ]]; then
-  if ! tmux has-session -t '=ide-mac' 2>/dev/null; then
+  if ! ide_exists ide-mac; then
     tmux new-session -d -s ide-mac -n Mac -c "$HOME"
   fi
   attach_ide ide-mac

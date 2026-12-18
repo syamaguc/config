@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Linux only. Isolate tmux, home, project paths and all outbound connections.
 set -euo pipefail
+trap 'echo "IDE test failed at line $LINENO" >&2' ERR
 unset TMUX TMUX_PANE
 root=$(cd "$(dirname "$0")/../.." && pwd)
 tmp=$(mktemp -d /tmp/ide-test.XXXXXXXX)
@@ -23,7 +24,7 @@ tmux select-window -t ide:7
 [[ $(tmux list-panes -s -t ide -F '#{pane_id}') == "$before" ]]
 tmux kill-window -t ide:2
 [[ $(tmux display-message -p -t ide:7 '#W') == Manga ]]
-tmux set-option -u -t ide @ide-shared
+tmux set-option -u -t ide: @ide-shared
 [[ $(bash "$ide" --prepare) == ide-shared ]]
-tmux has-session -t '=ide'
+tmux has-session -t ide
 echo 'PASS: IDE layout, reconnect, numbering and legacy session preservation'
