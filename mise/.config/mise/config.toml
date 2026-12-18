@@ -30,6 +30,9 @@ deno = "latest"
 # Neovim provider
 "npm:neovim" = "latest"
 
+# Git commit drafts (gci)
+"npm:@openai/codex" = "latest"
+
 # =============================================================================
 # Bootstrap tasks
 # =============================================================================

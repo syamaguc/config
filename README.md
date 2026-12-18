@@ -44,6 +44,40 @@ make update
 - ThinkPad はホスト名で自動判定（明示指定は `PROFILE=thinkpad`）。i3 / Polybar の表示も `ThinkPad-E14-Gen3` ならコンパクト設定（36px）、その他は通常設定（60px）を選択する。`bash ~/.config/polybar/launch.sh --profile` で確認できる。余白は `i3/.config/i3/gaps/` で管理する。設定反映は `make relink` 後に `i3-msg reload`。
 - 既存設定は事前にバックアップ。競合確認は `make plan-update`。GUI 権限は別途対応。Mac では初回 `make install-alacritty` を `make bootstrap` の前に実行する（詳細は [構築手順](README-BOOTSTRAP.md)）。
 
+## Git のコミット文を作る（gci）
+
+Arch Linux と macOS の初回設定。共有 tmux で使う場合は Linux 側で実行する。
+
+```sh
+cd ~/config
+make relink
+mise install npm:@openai/codex
+codex login
+codex login status
+```
+
+ChatGPT アカウントでログインする。ブラウザを開けない SSH 環境では `codex login --device-auth` を利用できる。追加購入を避けるには ChatGPT の「設定 → 使用状況」で自動リチャージをオフにして残高も確認する。Plus の上限到達後、保有クレジットが自動消費される場合がある。gci は残高や購入設定を変更しない。
+
+```sh
+git add -p
+git diff --cached
+gci
+```
+
+- `gci` は英語の Conventional Commit 案を Git エディタで開く。Neovim で確認し、`:wq` で確定、`:cq` で中止する。通常の `gc` はそのまま使える。自動で add や push は行わない。
+- `gci -p` は生成して表示するだけ。再度 `gci` を実行すると別の生成になる。
+- ステージ済み差分を OpenAI に送る。バイナリ、主要なロックファイル、Notebook は文案の対象外だが、コミットには含まれる。対象が 100 件または 24,000 バイトを超える場合、機密ファイル名や認証情報の一部を検出した場合は送らない。検出には漏れがあるため、外部送信できない変更には `gc` を使う。
+- ChatGPT ログインを確認できた場合だけ GPT-6 Luna（low）で `codex exec` を 1 回起動する。API キー等の環境変数がある場合、認証不明、利用制限、タイムアウト（生成 45 秒）、形式不正時は手動コミットに戻る。プレビュー時はエラー終了する。gci 自体は再試行しない。CLI 内部の通信リトライは別途発生しうる。
+
+### 利用枠を確認する
+
+`codex-usage` で Codex の利用枠を表示する。Git リポジトリの外でも使える。上記の ChatGPT ログインが必要。API キーの登録は不要。
+
+- Codex CLI の [app-server](https://developers.openai.com/codex/app-server/) に標準入出力で接続し、アカウントの使用率と残り、リセット日時（日本時間）と残り時間を枠ごとに表示する。推論・追加購入・リセット操作は行わない。
+- 今日・昨日・一昨日は日本時間の日付と API の日別集計ラベルを照合する。集計の境界が日本時間の午前 0 時とは限らない。日別データを取得できなければ「未取得」と表示する。gci 単独の集計ではない。
+- 初回はリセット時刻と枠の長さから開始時刻を推定し、今期の平均消費率を残り時間に当てはめる。経過が短い間は判定保留。同じ枠で観測が 5 時間枠は 1 時間、週間枠は 24 時間以上たまると、直近最大 72 時間の使用率の増分を使う。100% 以上なら不足見込み。日別トークン数から使用率には換算しない。
+- コマンド実行時だけ `${XDG_CACHE_HOME:-~/.cache}/codex-usage/` に時刻と使用率を保存する。履歴は端末・アカウント別で、識別できない場合は保存しない。常駐処理は不要。
+
 ## Configuration
 
 | Path                   | Description             |
