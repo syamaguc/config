@@ -22,7 +22,7 @@ font pango:JetBrainsMono Nerd Font 11
 # ==================================== #
 # => Startup Applications
 # ==================================== #
-exec_always --no-startup-id feh  --bg-fill --randomize $HOME/wallpaper/**/* 
+exec_always --no-startup-id feh  --bg-fill --randomize $HOME/wallpaper/favorites/*
 exec_always --no-startup-id $HOME/.config/conky/launch.sh
 exec_always --no-startup-id $HOME/.config/polybar/launch.sh
 exec_always --no-startup-id systemctl --user import-environment DISPLAY XAUTHORITY && systemctl --user restart autotiling.service

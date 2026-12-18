@@ -10,7 +10,7 @@ font-style = Regular
 font-style-bold = Bold
 font-style-italic = Italic
 font-style-bold-italic = Bold Italic
-font-size = 14
+font-size = 18
 # Alacritty offset.y adds 3 pixels to cell height.
 adjust-cell-height = 3
 
@@ -19,9 +19,12 @@ window-padding-x = 12
 window-padding-y = 12
 window-padding-balance = true
 window-decoration = auto
-macos-titlebar-style = native
+gtk-titlebar = false
+gtk-tabs-location = hidden
+macos-titlebar-style = hidden
+macos-window-buttons = hidden
+scrollbar = never
 background-opacity = 0.85
-# Applications such as tmux paint explicit background colors.
 background-opacity-cells = true
 background-blur = false
 macos-option-as-alt = left
