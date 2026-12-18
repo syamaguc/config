@@ -23,6 +23,7 @@ alias tkill='tmux kill-session -t'
 alias ta='tmux a -t'
 alias tnew='tmux new -s'
 alias ide='bash $HOME/bin/ide.sh'
+alias ide-layout='bash $HOME/bin/ide-layout.sh'
 
 # Git
 alias gs='git status'

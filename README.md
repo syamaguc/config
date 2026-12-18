@@ -158,7 +158,7 @@ Mac の UI は `bin/bin/choose-menu`、Maccy の設定は `maccy/apply.sh` で�
 
 ### IDE セッション（会社 Mac）
 
-`ide.sh`（旧 `keiba.sh`）で開発用 tmux セッションを起動・再利用する。旧セッション `keiba` が存在する場合は終了せず `ide` にリネームし、必要なウィンドウ・ペインを追加する。既存の `ide` セッションはそのまま再利用する。
+`ide.sh`（旧 `keiba.sh`）で開発用 tmux セッションを起動・再利用する。旧セッション `keiba` が存在する場合は終了せず `ide` にリネームし、必要なウィンドウ・ペインを追加する。既存の `ide` セッションはそのまま再利用する。従来の汎用ペイン分割は `ide-layout`（`ide-layout.sh`）に移し、`ide 1`、`ide 2`、`ide 42` も従来どおり利用できる。
 
 | Window | Panes |
 | --- | --- |

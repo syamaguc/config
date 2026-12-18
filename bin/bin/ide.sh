@@ -2,6 +2,20 @@
 
 set -euo pipefail
 
+# Keep the former layout shortcuts available without launching remote sessions.
+case "${1:-}" in
+  "") ;;
+  1|2|42) exec bash "$(dirname "$0")/ide-layout.sh" "$@" ;;
+  -h|--help)
+    printf '%s\n' 'Usage: ide.sh [1|2|42]' 'No arguments: open the development session.' '1/2/42: legacy layout shortcut (see ide-layout.sh).'
+    exit 0
+    ;;
+  *)
+    printf '%s\n' 'Unknown argument. Run ide.sh --help.' >&2
+    exit 2
+    ;;
+esac
+
 SESSION="ide"
 LEGACY_SESSION="keiba"
 
