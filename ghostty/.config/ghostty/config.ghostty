@@ -1,0 +1,80 @@
+# Shared Arch Linux / macOS config (Ghostty 1.4.x).
+# Match alacritty/.config/alacritty/{alacritty,color,keybinding}.toml.
+
+# Font
+font-family = JetBrainsMono Nerd Font Mono
+font-family-bold = JetBrainsMono Nerd Font Mono
+font-family-italic = JetBrainsMono Nerd Font Mono
+font-family-bold-italic = JetBrainsMono Nerd Font Mono
+font-style = Regular
+font-style-bold = Bold
+font-style-italic = Italic
+font-style-bold-italic = Bold Italic
+font-size = 14
+# Alacritty offset.y adds 3 pixels to cell height.
+adjust-cell-height = 3
+
+# Window
+window-padding-x = 12
+window-padding-y = 12
+window-padding-balance = true
+window-decoration = auto
+macos-titlebar-style = native
+background-opacity = 0.85
+# Applications such as tmux paint explicit background colors.
+background-opacity-cells = true
+background-blur = false
+macos-option-as-alt = left
+
+# Tokyo Night (same ANSI palette and selection/search colors as Alacritty).
+background = #1a1b26
+foreground = #c0caf5
+cursor-color = #c0caf5
+cursor-text = #1a1b26
+selection-foreground = #c0caf5
+selection-background = #33467c
+search-foreground = #1a1b26
+search-background = #7aa2f7
+search-selected-foreground = #1a1b26
+search-selected-background = #e0af68
+palette = 0=#15161e
+palette = 1=#f7768e
+palette = 2=#9ece6a
+palette = 3=#e0af68
+palette = 4=#7aa2f7
+palette = 5=#bb9af7
+palette = 6=#7dcfff
+palette = 7=#a9b1d6
+palette = 8=#414868
+palette = 9=#f7768e
+palette = 10=#9ece6a
+palette = 11=#e0af68
+palette = 12=#7aa2f7
+palette = 13=#bb9af7
+palette = 14=#7dcfff
+palette = 15=#c0caf5
+palette = 16=#ff9e64
+palette = 17=#db4b4b
+
+# Cursor / mouse / scrollback
+cursor-style = bar
+cursor-style-blink = true
+mouse-hide-while-typing = true
+mouse-scroll-multiplier = discrete:3,precision:1
+# Ghostty measures history in bytes, not lines; tmux retains its 50000 lines.
+scrollback-limit = 50000000
+
+# Clipboard: keep tmux OSC 52 writes, ask before reads.
+copy-on-select = false
+clipboard-read = ask
+clipboard-write = allow
+
+# Keep the actual Alacritty Ctrl bindings (not its OS-specific defaults).
+keybind = ctrl+shift+c=copy_to_clipboard
+keybind = ctrl+shift+v=paste_from_clipboard
+keybind = ctrl+equal=increase_font_size:1
+keybind = ctrl+minus=decrease_font_size:1
+keybind = ctrl+zero=reset_font_size
+keybind = ctrl+shift+f=start_search
+keybind = ctrl+shift+b=navigate_search:previous
+# Ghostty search is not Alacritty vi mode. Use tmux Ctrl+a then Esc.

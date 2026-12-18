@@ -1,6 +1,6 @@
 # EDIT HERE: Stow groups and profiles
 COMMON = git zsh nvim
-ADDITIONAL = lazygit tmux alacritty ranger mise bin
+ADDITIONAL = lazygit tmux alacritty ghostty ranger yazi mise bin
 ARCH_LINUX = x i3 polybar picom rofi conky libskk dunst greenclip systemd
 MAC_OS = yabai skhd sketchybar karabiner aerospace
 THINKPAD = thinkpad

@@ -83,5 +83,18 @@ class FirefoxTests(unittest.TestCase):
         self.assertEqual(output.getvalue(), 'keybinds: visible\n')
 
 
+class GhosttyTests(unittest.TestCase):
+    def test_shared_config_bindings(self):
+        from unittest.mock import patch
+        path = ROOT / 'ghostty/.config/ghostty/config.ghostty'
+        g = kb['ghostty'].__globals__
+        with patch.dict(g, {'find': lambda *paths: path, 'rows': [], 'QUIET': True}):
+            kb['ghostty']()
+            bindings = {key: action for app, key, _, action, _ in g['rows'] if app == 'ghostty'}
+            self.assertEqual(bindings['ctrl+shift+c'], 'copy_to_clipboard')
+            self.assertEqual(bindings['ctrl+equal'], 'increase_font_size:1')
+            self.assertEqual(bindings['ctrl+shift+b'], 'navigate_search:previous')
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)
