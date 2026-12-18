@@ -156,6 +156,23 @@ Mac の UI は `bin/bin/choose-menu`、Maccy の設定は `maccy/apply.sh` で�
 
 `Prefix p` は貼り付け、`Prefix l` は右ペイン移動に変更済み。ウィンドウの切り替えには番号や一覧を利用する。コピーは OSC 52 を利用する。
 
+### IDE セッション（会社 Mac）
+
+`ide.sh`（旧 `keiba.sh`）で開発用 tmux セッションを起動・再利用する。旧セッション `keiba` が存在する場合は終了せず `ide` にリネームし、必要なウィンドウ・ペインを追加する。既存の `ide` セッションはそのまま再利用する。
+
+| Window | Panes |
+| --- | --- |
+| Jupyter | JupyterLab SSH トンネル / Linux の `~/keiba/analysis` |
+| Blog | Blog SSH トンネル / Linux の `~/ghq/github.com/syamaguc/keiba-science` |
+| Linux | `ssh linux` |
+| Mac | ローカルシェル |
+| Windows | `ssh windows` |
+| Wallpaper | 左上: `make run` 用（SSH ポート転送） / 右上: `make comfy-run` 用 / 下: Linux 操作用 |
+
+前提は Mac の SSH config に `linux`、`windows`、`jupyterlab`、`blog` の既存エイリアスがあること。Wallpaper の 7860/8188 は `linux` エイリアスを使用して Mac の localhost へ転送するので、追加の SSH エイリアスやサーバー側のポート公開は不要。
+
+Wallpaper では Linux の `~/ghq/github.com/syamaguc/wallpaper-lab`、次に `~/wallpaper-lab` を探す。別の場所にある場合は各ペインで手動で移動する。GPU の常時稼働を避けるため、サービスは自動起動しない。使用時のみ左上で `make run`、右上で `make comfy-run` を実行し、Mac のブラウザから [Wallpaper Lab](http://127.0.0.1:7860) または [ComfyUI](http://127.0.0.1:8188) を開く。終了時はそれぞれ `Ctrl+C`。SSH トンネルを維持するため、左上の SSH シェル自体は開いておく。
+
 ## CI
 
 [GitHub Actions](https://github.com/syamaguc/config/actions) で Arch Linux (x86_64) / macOS (ARM64) の初期構築・更新・Neovim の実行ファイル・provider・設定構文を検査。プラグインの実動作診断は `make test-nvim` で任意実行。Intel Mac は現在 CI 対象外。GUI・音声・実機固有の機能は手動確認する。
