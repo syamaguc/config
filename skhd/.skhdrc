@@ -72,8 +72,7 @@ lalt + shift - q : $HOME/bin/power-mac.sh
 # Applications
 # =============================================================================
 
-lcmd - return : open -na "Alacritty"
-lcmd + lalt - return : open -na "Ghostty"
+lcmd - return : open -na "Ghostty" --args --fullscreen=false
 lcmd + shift - return : open -a "Firefox"
 
 # =============================================================================

@@ -102,8 +102,8 @@ bindsym $superL+Shift+c exec --no-startup-id i3-msg reload && notify-send -a "i3
 bindsym $superL+Shift+r exec --no-startup-id i3-msg restart && notify-send -a "i3" -i system-restart "Window manager restarted" "i3 has been restarted."
 
 # start a terminal
-bindsym $superL+Return exec alacritty
-bindsym $superL+$altL+Return exec ghostty
+#bindsym $superL+Return exec alacritty
+bindsym $superL+Return exec ghostty
 
 # Application launcher (Rofi)
 bindsym $superL+space exec rofi -lines 12 -padding 18 -width 60 -location 0 -show drun -sidebar-mode -columns 3 -font 'JetBrainsMono Nerd Font 18'

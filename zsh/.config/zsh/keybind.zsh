@@ -29,13 +29,24 @@ bindkey -M menuselect '^J' vi-down-line-or-history
 bindkey -M menuselect '^K' vi-up-line-or-history
 bindkey -M menuselect '^L' vi-forward-char
 
-# Ranger without replacing a partially typed command.
-_zsh_open_ranger() {
+## Ranger without replacing a partially typed command.
+#_zsh_open_ranger() {
+#    zle -I
+#    command ranger </dev/tty >/dev/tty
+#    zle reset-prompt
+#}
+#if (( $+commands[ranger] )); then
+#    zle -N _zsh_open_ranger
+#    bindkey -M viins '^O' _zsh_open_ranger
+#fi
+
+# Yazi without replacing a partially typed command.
+_zsh_open_yazi() {
     zle -I
-    command ranger </dev/tty >/dev/tty
+    command yazi </dev/tty >/dev/tty
     zle reset-prompt
 }
-if (( $+commands[ranger] )); then
-    zle -N _zsh_open_ranger
-    bindkey -M viins '^O' _zsh_open_ranger
+if (( $+commands[yazi] )); then
+    zle -N _zsh_open_yazi
+    bindkey -M viins '^O' _zsh_open_yazi
 fi
