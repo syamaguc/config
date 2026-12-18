@@ -142,7 +142,7 @@ Ghostty は Arch の公式パッケージ / Homebrew cask で導入し、`ghostt
 
 両 OS で `git pull --ff-only` → `make plan-update` → `make install` → `make relink`。macOS の Applications に既存の Ghostty があれば Brewfile は再インストールしない。初回起動で同名の設定が生成されて Stow が競合を報告した場合は、内容を確認して別名にバックアップしてから再実行する。macOS の `~/Library/Application Support/com.mitchellh.ghostty/` や旧 `~/.config/ghostty/config` に設定が残っている場合も確認する（後から読み込まれる設定が優先される）。透過の変更は完全終了・再起動が必要。
 
-`i3-msg reload` / `aerospace reload-config` 後、Super/Cmd+Alt/Option+Enter で Ghostty を開く。既存の tmux セッションに `tmux attach -t ide` で再接続できる。既に tmux が起動中なら Prefix R で設定を再読み込みする。
+`i3-msg reload` / `aerospace reload-config` 後、Super/Cmd+Alt/Option+Enter で Ghostty を開く。共有開発環境には両 OS から `ide` で再接続する。既に tmux が起動中なら Prefix R で設定を再読み込みする。
 
 | Key | Action |
 | --- | --- |
@@ -162,7 +162,7 @@ Yazi は Arch と Mac の両方に導入する。Tokyo Night 配色、プレビ�
 
 #### Mac の Ghostty から自宅 Linux の画像を確認する
 
-Arch の `ghostty` は `xterm-ghostty` terminfo も導入する。直接 SSH で接続して端末タイプのエラーが出る場合は、Linux 側で `infocmp xterm-ghostty` を確認する。未導入の他の接続先では [公式の terminfo 手順](https://ghostty.org/docs/help/terminfo) を利用する。既存の SSH / ide.sh は変更しない。
+Arch の `ghostty` は `xterm-ghostty` terminfo も導入する。直接 SSH で接続して端末タイプのエラーが出る場合は、Linux 側で `infocmp xterm-ghostty` を確認する。未導入の他の接続先では [公式の terminfo 手順](https://ghostty.org/docs/help/terminfo) を利用する。
 
 1. Mac の Ghostty を開く。tmux への自動接続を尋ねられたら n を選ぶ。
 2. `ssh linux` で接続（Linux 側でも既存 tmux への接続を尋ねられたら n）。
@@ -202,22 +202,45 @@ yazi
 
 `Prefix p` は貼り付け、`Prefix l` は右ペイン移動に変更済み。ウィンドウの切り替えには番号や一覧を利用する。コピーは OSC 52 を利用する。
 
-### IDE セッション（会社 Mac）
+### IDE セッション（自宅 Linux・会社 Mac 共通）
 
-`ide.sh`（旧 `keiba.sh`）で開発用 tmux セッションを起動・再利用する。旧セッション `keiba` が存在する場合は終了せず `ide` にリネームし、必要なウィンドウ・ペインを追加する。既存の `ide` セッションはそのまま再利用する。従来の汎用ペイン分割は `ide-layout`（`ide-layout.sh`）に移し、`ide 1`、`ide 2`、`ide 42` も従来どおり利用できる。
+**旧サービスからの移行は Linux 側の config 更新前に一度だけ行う。** Notebook を保存し、実行中の処理を終えてから以下を実行する。停止するとカーネルのメモリ上の状態は失われる。autotiling と他のユーザーサービスは維持する。
 
-| Window | Panes |
-| --- | --- |
-| Jupyter | JupyterLab SSH トンネル / Linux の `~/keiba/analysis` |
-| Blog | Blog SSH トンネル / Linux の `~/ghq/github.com/syamaguc/keiba-science` |
-| Linux | `ssh linux` |
-| Mac | ローカルシェル |
-| Windows | `ssh windows` |
-| Wallpaper | 左上: `make run` 用（SSH ポート転送） / 右上: `make comfy-run` 用 / 下: Linux 操作用 |
+```bash
+cd ~/config
+systemctl --user disable --now jupyterlab.service keiba-science.service
+# このリポジトリを指す旧 Stow リンクだけを外す
+for unit in jupyterlab.service keiba-science.service; do
+  link="$HOME/.config/systemd/user/$unit"
+  if [[ -L "$link" && "$link" -ef "$PWD/systemd/.config/systemd/user/$unit" ]]; then
+    unlink "$link"
+  fi
+done
+systemctl --user daemon-reload
+```
 
-前提は Mac の SSH config に `linux`、`windows`、`jupyterlab`、`blog` の既存エイリアスがあること。Wallpaper の 7860/8188 は `linux` エイリアスを使用して Mac の localhost へ転送するので、追加の SSH エイリアスやサーバー側のポート公開は不要。
+keiba-analysis と keiba-science も `make run` 対応版に更新する。
 
-Wallpaper では Linux の `~/ghq/github.com/syamaguc/wallpaper-lab`、次に `~/wallpaper-lab` を探す。別の場所にある場合は各ペインで手動で移動する。GPU の常時稼働を避けるため、サービスは自動起動しない。使用時のみ左上で `make run`、右上で `make comfy-run` を実行し、Mac のブラウザから [Wallpaper Lab](http://127.0.0.1:7860) または [ComfyUI](http://127.0.0.1:8188) を開く。終了時はそれぞれ `Ctrl+C`。SSH トンネルを維持するため、左上の SSH シェル自体は開いておく。
+Linux → Mac の順に両方で `cd ~/config && git pull --ff-only && make relink` を実行。新しい Ghostty で既存 tmux への接続を聞かれたら `n` を選び、`ide` を実行する。Mac は SSH エイリアス `linux` を使って Linux 上の同じ tmux に直接接続する。Linux は util-linux の flock を使用する。
+
+| Ctrl+a の次 | Window | 起動内容・操作 |
+| --- | --- | --- |
+| 1 | Jupyter | 左で `make run`、右は分析用シェル |
+| 2 | Blog | keiba-science。左で `make run`、右は執筆用シェル |
+| 3 | Linux | ホームディレクトリ（初回選択） |
+| 5 | Windows | Linux 側で `windows` の HostName 設定があれば SSH、なければシェル |
+| 6 | Wallpaper | 左上で `make run`、右上で `make comfy-run`、下は作業用 |
+| 7 | Manga | 通常は左上で `make run`。開発時は代わりに左上で `make api`、右上で `make web` |
+| 8 | Config | Linux の `~/config` |
+| 9 | Work | 汎用シェル |
+
+プロジェクトは必要なときに手動起動する。終了は Ctrl+C（JupyterLab は終了を確認）。ComfyUI は Wallpaper の右上で起動し、Manga からも共用する。Manga の通常版と開発用 API は同じ 7861 番を使うので同時起動しない。
+
+4 番は予約。Mac ローカルの作業は別タブで `ide mac` を実行する。Mac 側の既存の `ide` / `keiba` は自動終了しない。旧トンネルが残っている場合は作業を保存して該当の転送だけ終了する。デタッチだけでは旧トンネルは止まらない。
+
+Mac では 127.0.0.1 の 8888（Jupyter）、4200（Blog）、7860 / 8188（Wallpaper / ComfyUI）、7861 / 5174（Manga API / Web）を同じポートへ転送する。どれかが使用中なら接続を中止する。`lsof -nP -iTCP -sTCP:LISTEN` で確認する。転送はサービスを起動しない。Windows 用の SSH 設定と鍵は Linux 側で用意する。
+
+`Ctrl+a d` で離席し、もう一方の端末で `ide` を実行する。Mac の転送は切断時に終了する。Linux の再起動やセッション終了まではペインとプロセスを維持する。同時接続時は画面選択と入力も共有する。既存の Linux の `ide` が他用途なら `ide-shared` を使う。再接続時に閉じたペインやウィンドウを再作成しない。
 
 ## CI
 
