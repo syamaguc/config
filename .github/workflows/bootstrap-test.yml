@@ -64,6 +64,8 @@ jobs:
         run: bash scripts/tests/aur-retry-test.sh
       - name: Test gci with Git and a fake Codex CLI
         run: python3 scripts/tests/gci-test.py
+      - name: Test Codex usage API and forecasts (offline)
+        run: python3 scripts/tests/codex-usage-test.py
       - name: Test shared IDE session
         run: |
           command -v tmux || (sudo apt-get update && sudo apt-get install -y tmux)

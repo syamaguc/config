@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Read subscription usage through the local Codex app-server, without a model turn."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess as sp
+import sys
+import tempfile
+import time
+from datetime import datetime, timedelta, timezone
+
+JST = timezone(timedelta(hours=9))
+
+
+def timeout(*_):
+    raise TimeoutError("Codex API の応答がありません")
+
+
+def read_api():
+    # No model calls, direct token access or reset/credit operations.
+    with tempfile.TemporaryDirectory(prefix="codex-usage-") as tmp, sp.Popen(
+        ["codex", "app-server", "--listen", "stdio://"], cwd=tmp,
+        stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.DEVNULL, text=True, encoding="utf-8"
+    ) as proc:
+        def send(message):
+            print(json.dumps(message), file=proc.stdin, flush=True)
+
+        def call(number, method, params=None):
+            send(dict(id=number, method=method, params=params))
+            for line in proc.stdout:
+                msg = json.loads(line)
+                if msg.get("id") != number or "method" in msg:
+                    continue
+                if "error" in msg:
+                    raise RuntimeError(f"{method} 取得失敗。ログイン状態と CLI の更新を確認してください")
+                return msg["result"]
+            raise RuntimeError("Codex CLI が終了しました。バージョンを確認してください")
+
+        signal.signal(signal.SIGALRM, timeout)
+        try:
+            signal.alarm(20)
+            call(1, "initialize", {"clientInfo": {"name": "codex_usage", "version": "1.0.0"}})
+            send({"method": "initialized"})
+            account = call(2, "account/read", {"refreshToken": False}).get("account")
+            if not account or account.get("type") != "chatgpt":
+                raise RuntimeError("codex login で ChatGPT にログインしてください")
+            limits = call(3, "account/rateLimits/read")
+            try:
+                signal.alarm(10)
+                daily = call(4, "account/usage/read").get("dailyUsageBuckets")
+            except (RuntimeError, OSError):
+                daily = None
+            return account, limits, daily
+        finally:
+            signal.alarm(0)
+            proc.terminate()
+            try:
+                proc.wait(2)
+            except sp.TimeoutExpired:
+                proc.kill()
+
+
+def recent(account, now):
+    # Separate histories per account/workspace. Never store raw identifiers.
+    if not account.get("email"):
+        return None, {}
+    identity = [account.get(k) for k in ("email", "workspaceName", "planType")]
+    key = hashlib.sha256(json.dumps(identity).encode()).hexdigest()[:24]
+    cache = Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache") / "codex-usage"
+    path = cache / (key + ".json")
+    try:
+        data = json.loads(path.read_text())
+        return path, {k: [p for p in points if now - 72*3600 <= p[0] < now]
+                      for k, points in data.items() if int(k.split(":")[-1]) > now}
+    except (OSError, ValueError, AttributeError, TypeError, IndexError):
+        return path, {}
+
+
+def save(path, data):
+    if not path:
+        return
+    try:
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile("w", dir=path.parent, delete=False) as tmp:
+            json.dump(data, tmp)
+        os.replace(tmp.name, path)
+    except OSError:
+        print("使用率の履歴を保存できませんでした", file=sys.stderr)
+
+
+def forecast(used, seconds, left, points, now):
+    if left <= 0:
+        return "リセット情報の更新待ち"
+    if used >= 100:
+        return "上限に到達"
+    if not seconds or left > seconds:
+        return "判定保留"
+    elapsed = seconds - left
+    delta, basis = used, "今期平均"
+    # Discard history on a quota change. Avoid extrapolating short noisy intervals.
+    if points and used < points[-1][1]:
+        points.clear()
+    if not points or now - points[-1][0] >= 60:
+        points.append([now, used])
+    if points and now - points[0][0] >= min(3600*24, seconds / 5):
+        elapsed = now - points[0][0]
+        delta = used - points[0][1]
+        basis = f"直近{elapsed / 3600:.1f}時間"
+    if elapsed < min(3600, seconds / 10):
+        return "判定保留（経過時間不足）"
+    projected = used + delta * left / elapsed
+    if projected >= 100 and delta > 0:
+        hit = now + (100 - used) * elapsed / delta
+        when = datetime.fromtimestamp(hit, JST).strftime("%m/%d %H:%M")
+        result = f"不足見込み（{when} 頃に上限）"
+    else:
+        result = "足りる見込み"
+    return f"{result}  {basis}でリセット時点の需要 {projected:.1f}%"
+
+
+def duration(left):
+    days, rem = divmod(max(0, left + 59) // 60, 1440)
+    hours, minutes = divmod(rem, 60)
+    return f"{days}日 {hours}時間 {minutes}分"
+
+
+def report(account, limits, buckets, now):
+    windows = limits.get("rateLimitsByLimitId") or {}
+    quota = windows.get("codex") or limits.get("rateLimits") or {}
+    path, history = recent(account, now)
+    stamp = datetime.fromtimestamp(now, JST)
+    print(f"Codex  {account.get('planType') or ''}   {stamp:%Y/%m/%d %H:%M} JST")
+    shown = False
+    for slot in ("primary", "secondary"):
+        window = quota.get(slot) or {}
+        used = window.get("usedPercent")
+        if used is None:
+            continue
+        shown = True
+        mins = window.get("windowDurationMins")
+        label = {300: "5時間枠", 10080: "週間枠"}.get(mins, f"{mins}分枠" if mins else slot)
+        print(f"\n{label}   使用 {used}%   残り {max(0, 100-used)}%")
+        reset = window.get("resetsAt")
+        if not reset:
+            print("  リセット日時未取得・判定保留")
+            continue
+        left = reset - now
+        print(f"  リセット {datetime.fromtimestamp(reset, JST):%Y/%m/%d %H:%M} JST（あと{duration(left)}）")
+        points = history.setdefault(f"{slot}:{mins}:{reset}", [])
+        print("  " + forecast(used, (mins or 0)*60, left, points, now))
+    if shown:
+        save(path, history)
+    else:
+        print("\n使用率未取得・判定保留")
+    print("\n日別トークン数（API の集計日付）")
+    daily = {b["startDate"]: b["tokens"] for b in buckets or []}
+    for offset, label in enumerate(("今日", "昨日", "一昨日")):
+        day = (stamp.date() - timedelta(days=offset)).isoformat()
+        value = daily.get(day)
+        count = f"{value:,}" if value is not None else "未取得"
+        print(f"  {day}  {label}  {count}")
+    print("予測は使用率の推移に基づく概算。日別トークン数は枠の消費率と比例しません。")
+
+
+if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    try:
+        report(*read_api(), int(time.time()))
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError) as exc:
+        sys.exit(f"codex-usage: {exc}")
