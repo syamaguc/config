@@ -1,39 +1,147 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-# set tmux panes for ide
+set -euo pipefail
 
-if [ "$#" -eq 0 ]; then
-  tmux split-window -v
-  tmux split-window -h
-  tmux resize-pane -D 15
-  tmux select-pane -t 1
-else
-  case $1 in
-  1)
-    tmux split-window -v
-    tmux resize-pane -D 15
-    tmux select-pane -D
-    clear
-    ;;
-  2)
-    tmux split-window -h
-    tmux split-window -v
-    tmux resize-pane -D 15
-    tmux select-pane -t 1
-    tmux split-window -v
-    tmux select-pane -t 1
-    clear
-    ;;
-  42)
-    cd ~/Dev/42
-    tmux split-window -v
-    tmux split-window -h
-    tmux resize-pane -D 15
-    tmux select-pane -t 1
-    clear
+# Keep the former layout shortcuts available without launching remote sessions.
+case "${1:-}" in
+  "") ;;
+  1|2|42) exec bash "$(dirname "$0")/ide-layout.sh" "$@" ;;
+  -h|--help)
+    printf '%s\n' 'Usage: ide.sh [1|2|42]' 'No arguments: open the development session.' '1/2/42: legacy layout shortcut (see ide-layout.sh).'
+    exit 0
     ;;
   *)
-    echo "Usage: ide [1 2 42]\n"
+    printf '%s\n' 'Unknown argument. Run ide.sh --help.' >&2
+    exit 2
     ;;
-  esac
+esac
+
+SESSION="ide"
+LEGACY_SESSION="keiba"
+
+# Existing IDE sessions are reused without starting more SSH connections.
+attach() {
+  if [[ -n "${TMUX:-}" ]]; then
+    tmux switch-client -t "=$SESSION"
+  else
+    tmux attach-session -t "=$SESSION"
+  fi
+}
+
+has_window() {
+  tmux list-windows -t "=$SESSION" -F '#{window_name}' | grep -Fxq "$1"
+}
+
+new_window() {
+  tmux new-window -d -P -F '#{pane_id}' -t "$SESSION:" -n "$1" -c "$HOME"
+}
+
+run_in_pane() {
+  tmux send-keys -t "$1" -l "$2"
+  tmux send-keys -t "$1" C-m
+}
+
+fixed_name() {
+  tmux set-option -w -t "$SESSION:$1" automatic-rename off
+  tmux set-option -w -t "$SESSION:$1" allow-rename off
+}
+
+pane_labels() {
+  tmux set-option -w -t "$SESSION:$1" pane-border-status top
+  tmux set-option -w -t "$SESSION:$1" pane-border-format '#{?@ide-role,#{@ide-role},#{pane_title}}'
+}
+
+label() {
+  tmux set-option -p -t "$1" @ide-role "$2"
+}
+
+# Run the project shell on Linux, not in a separate local Mac folder.
+JUPYTER_SHELL='ssh -t linux '\''cd "$HOME/keiba/analysis" && exec "${SHELL:-/bin/bash}" -l'\'''
+BLOG_SHELL='ssh -t linux '\''cd "$HOME/ghq/github.com/syamaguc/keiba-science" && exec "${SHELL:-/bin/bash}" -l'\'''
+# Prefer the usual ghq directory; also support extracting the original ZIP in HOME.
+WALLPAPER_REMOTE='for dir in "$HOME/ghq/github.com/syamaguc/wallpaper-lab" "$HOME/wallpaper-lab"; do if [ -f "$dir/Makefile" ]; then cd "$dir" || exit 1; break; fi; done; if [ ! -f Makefile ]; then printf "%s\\n" "Wallpaper Lab directory not found; cd to its checkout manually."; fi; exec "${SHELL:-/bin/bash}" -l'
+WALLPAPER_SHELL="ssh -t linux '$WALLPAPER_REMOTE'"
+# Localhost-only forwarding: no change to service bind addresses or ssh config.
+WALLPAPER_FORWARD="ssh -o ExitOnForwardFailure=yes -t -L 127.0.0.1:7860:127.0.0.1:7860 -L 127.0.0.1:8188:127.0.0.1:8188 linux '$WALLPAPER_REMOTE'"
+
+tunnel_window() {
+  local name="$1" tunnel="$2" shell="$3" fresh="${4:-0}" left right
+  if has_window "$name"; then
+    left=$(tmux list-panes -t "$SESSION:$name" -F '#{pane_id}')
+    # Preserve a legacy window if the user has already split it.
+    if [[ "$left" == *$'\n'* ]]; then
+      fixed_name "$name"
+      return
+    fi
+  else
+    left=$(new_window "$name")
+    fresh=1
+  fi
+
+  fixed_name "$name"
+  right=$(tmux split-window -h -d -P -F '#{pane_id}' -t "$left" -c "$HOME")
+  pane_labels "$name"
+  label "$left" "SSH tunnel"
+  label "$right" "Linux / shell"
+  if [[ "$fresh" == 1 ]]; then
+    run_in_pane "$left" "$tunnel"
+  fi
+  run_in_pane "$right" "$shell"
+  tmux select-pane -t "$right"
+}
+
+shell_window() {
+  local name="$1" command="${2:-}" pane
+  if ! has_window "$name"; then
+    pane=$(new_window "$name")
+    if [[ -n "$command" ]]; then
+      run_in_pane "$pane" "$command"
+    fi
+  fi
+  fixed_name "$name"
+}
+
+wallpaper_window() {
+  local run comfy shell
+  if has_window Wallpaper; then
+    return
+  fi
+  run=$(new_window Wallpaper)
+  shell=$(tmux split-window -v -d -p 45 -P -F '#{pane_id}' -t "$run" -c "$HOME")
+  comfy=$(tmux split-window -h -d -P -F '#{pane_id}' -t "$run" -c "$HOME")
+  fixed_name Wallpaper
+  pane_labels Wallpaper
+  label "$run" "make run / SSH forwarding"
+  label "$comfy" "make comfy-run"
+  label "$shell" "Linux / shell"
+
+  # Open project shells only. Start/stop the GPU services by hand as needed.
+  run_in_pane "$run" "$WALLPAPER_FORWARD"
+  run_in_pane "$comfy" "$WALLPAPER_SHELL"
+  run_in_pane "$shell" "$WALLPAPER_SHELL"
+  tmux select-pane -t "$shell"
+}
+
+if tmux has-session -t "=$SESSION" 2>/dev/null; then
+  attach
+  exit
 fi
+
+# Rename the old session in place so existing tunnels and work are not killed.
+fresh_jupyter=0
+if tmux has-session -t "=$LEGACY_SESSION" 2>/dev/null; then
+  tmux rename-session -t "=$LEGACY_SESSION" "$SESSION"
+else
+  tmux new-session -d -s "$SESSION" -n Jupyter -c "$HOME" -x 120 -y 40
+  fresh_jupyter=1
+fi
+
+tunnel_window Jupyter 'ssh -o ExitOnForwardFailure=yes -NT jupyterlab' "$JUPYTER_SHELL" "$fresh_jupyter"
+tunnel_window Blog 'ssh -o ExitOnForwardFailure=yes -NT blog' "$BLOG_SHELL"
+shell_window Linux 'ssh linux'
+shell_window Mac
+shell_window Windows 'ssh windows'
+wallpaper_window
+
+tmux select-window -t "$SESSION:Mac"
+attach
