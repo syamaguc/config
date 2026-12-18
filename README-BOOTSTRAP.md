@@ -144,7 +144,7 @@ Mac は GitHub の既存 VM イメージを使うので OS パッケージが完
 
 ### 手動確認（CI では保証しない）
 
-- Alacritty の実表示、Nerd Font glyph、tmux OSC 52 クリップボード。
+- Alacritty / Ghostty の実表示、Nerd Font glyph、tmux OSC 52 クリップボード、Yazi の画像表示（SSH / tmux 経由を含む）。Ghostty は通常のパッケージ管理で導入し、`make check` では GUI を起動せず設定を `+validate-config` で確認する。
 - Neovim の日本語変換・LSP 補完・Mason 各言語サーバー・Copilot 認証・実際の UI。
 - Arch の X11 / i3 / Polybar / Picom / Rofi / Conky / systemd user service / 音声・Bluetooth。
 - macOS の Accessibility・SIP に依存する yabai 操作、skhd hotkey、SketchyBar 描画/クリック、AquaSKK、音声切替。

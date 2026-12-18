@@ -1,0 +1,30 @@
+# Tokyo Night accents; rely on the terminal's background and ANSI palette.
+# No external flavor download required.
+[mgr]
+cwd = { fg = "#7aa2f7" }
+find_keyword = { fg = "#e0af68", bold = true }
+find_position = { fg = "#bb9af7", bold = true }
+border_style = { fg = "#414868" }
+marker_copied = { fg = "#9ece6a", bg = "#9ece6a" }
+marker_cut = { fg = "#f7768e", bg = "#f7768e" }
+marker_selected = { fg = "#e0af68", bg = "#e0af68" }
+
+[indicator]
+parent = { fg = "#c0caf5", bg = "#24283b" }
+current = { fg = "#c0caf5", bg = "#33467c", bold = true }
+preview = { fg = "#c0caf5", bg = "#24283b" }
+
+[tabs]
+active = { fg = "#1a1b26", bg = "#7aa2f7", bold = true }
+inactive = { fg = "#c0caf5", bg = "#24283b" }
+
+[mode]
+normal_main = { fg = "#1a1b26", bg = "#7aa2f7", bold = true }
+normal_alt = { fg = "#7aa2f7", bg = "#24283b" }
+select_main = { fg = "#1a1b26", bg = "#e0af68", bold = true }
+select_alt = { fg = "#e0af68", bg = "#24283b" }
+unset_main = { fg = "#1a1b26", bg = "#f7768e", bold = true }
+unset_alt = { fg = "#f7768e", bg = "#24283b" }
+
+[status]
+overall = { fg = "#c0caf5", bg = "#1a1b26" }

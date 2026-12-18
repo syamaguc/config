@@ -42,6 +42,7 @@ run_test() {
 
 run_test 'Stow' bash "$ROOT/scripts/tests/stow-smoke.sh"
 run_test 'Zsh' bash "$ROOT/scripts/tests/zsh-smoke.sh"
+run_test 'Ghostty and Yazi config (offline)' python3 "$ROOT/scripts/tests/ghostty-config-test.py"
 run_test 'tmux' bash "$ROOT/scripts/tests/tmux-smoke.sh"
 run_test 'CLI tools' bash "$ROOT/scripts/tests/cli-tools-smoke.sh"
 run_test 'Alacritty installer (offline)' python3 "$ROOT/scripts/tests/alacritty-install-test.py"

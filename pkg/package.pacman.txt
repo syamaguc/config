@@ -27,6 +27,7 @@ unzip
 wget
 # X11 / desktop
 alacritty
+ghostty
 conky
 dunst
 feh
@@ -38,6 +39,8 @@ picom
 polybar
 python-i3ipc
 ranger
+yazi
+fd
 rofi
 scrot
 xclip
@@ -77,7 +80,6 @@ ttf-liberation
 adobe-source-han-sans-jp-fonts
 noto-fonts-emoji
 # Optional previews/tools
-# chafa
 # poppler
 # btop
 # zoxide

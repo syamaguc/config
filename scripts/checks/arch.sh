@@ -1,5 +1,5 @@
 # EDIT HERE: Arch-specific requirements. Do not launch desktop services in CI.
-REQUIRED_COMMANDS=(alacritty i3 i3-msg polybar picom conky dunst dunstctl rofi feh notify-send nm-applet fcitx5 scrot i3lock greenclip paru xss-lock xclip xset xrdb xmodmap xrandr xprop pavucontrol checkupdates paccache pacdiff xdg-open bluetoothctl blueman-manager wpctl pactl)
+REQUIRED_COMMANDS=(alacritty ghostty i3 i3-msg polybar picom conky dunst dunstctl rofi feh notify-send nm-applet fcitx5 scrot i3lock greenclip paru xss-lock xclip xset xrdb xmodmap xrandr xprop pavucontrol checkupdates paccache pacdiff xdg-open bluetoothctl blueman-manager wpctl pactl)
 REQUIRED_FONTS+=('Source Han Sans JP' 'Liberation Sans' 'Noto Color Emoji')
 run_platform_checks() {
     section 'Arch Linux'
@@ -15,6 +15,9 @@ run_platform_checks() {
     check 'StickyShift rule' test -f "$HOME/.config/libskk/rules/StickyShift/metadata.json"
     check 'Fcitx5 settings (drift is informational)' /usr/bin/python3 "$ROOT/fcitx5/manage.py" status
     check 'Alacritty version' alacritty --version
+    check 'Ghostty version' ghostty +version
+    check 'Ghostty configuration' ghostty +validate-config --config-file="$HOME/.config/ghostty/config.ghostty"
+    check 'xterm-ghostty terminfo' infocmp xterm-ghostty
     check 'tmux-256color terminfo' infocmp tmux-256color
     skip 'X11 desktop startup, audio, Bluetooth, i3lock and systemd user services require an actual desktop session.'
 }

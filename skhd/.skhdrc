@@ -73,6 +73,7 @@ lalt + shift - q : $HOME/bin/power-mac.sh
 # =============================================================================
 
 lcmd - return : open -na "Alacritty"
+lcmd + lalt - return : open -na "Ghostty"
 lcmd + shift - return : open -a "Firefox"
 
 # =============================================================================

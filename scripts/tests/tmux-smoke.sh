@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# No real sessions or plugins are touched. Requires tmux 3.2+.
+# No real sessions or plugins are touched. Requires tmux 3.3+.
 set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 command -v tmux >/dev/null || {
@@ -29,6 +29,11 @@ for round in 1 2; do
   t source-file "$HOME/.tmux.conf"
   [[ $(t show-options -gv prefix) == C-a ]]
   [[ $(t show-options -sv set-clipboard) == external ]]
+  [[ $(t show-options -sv 'terminal-features[102]') == 'xterm-ghostty:RGB:clipboard' ]]
+  [[ $(t show-options -gv allow-passthrough) == on ]]
+  [[ $(t show-options -sv input-buffer-size) == 104857600 ]]
+  [[ $(t show-options -gv 'update-environment[100]') == TERM ]]
+  [[ $(t show-options -gv 'update-environment[101]') == TERM_PROGRAM ]]
   [[ -z $(t show-options -sv copy-command) ]]
   [[ $(t show-options -gv base-index) == 1 ]]
   [[ $(t show-options -gwv mode-keys) == vi ]]

@@ -16,7 +16,7 @@ HOME = Path.home()
 XDG = Path(os.environ.get('XDG_CONFIG_HOME', HOME / '.config'))
 REPO = Path(os.environ.get('DOTFILES_ROOT', HOME / 'config'))
 MAC = platform.system() == 'Darwin'
-APPS = ('i3', 'alacritty', 'firefox', 'nvim', 'tmux', 'skhd', 'aerospace')
+APPS = ('i3', 'alacritty', 'ghostty', 'firefox', 'nvim', 'tmux', 'skhd', 'aerospace')
 rows = []
 QUIET = False
 
@@ -120,6 +120,18 @@ def alacritty():
                 add('alacritty', key, b.get('mode', 'all'), action, str(path))
     read(p)
     info('Alacritty: explicit TOML bindings only; built-ins and override precedence are not evaluated')
+
+
+def ghostty():
+    p = find(XDG/'ghostty/config.ghostty', XDG/'ghostty/config',
+             REPO/'ghostty/.config/ghostty/config.ghostty')
+    for line in p.read_text().splitlines():
+        name, sep, value = line.partition('=')
+        if sep and name.strip() == 'keybind':
+            key, sep, action = value.strip().partition('=')
+            if sep and key.strip() and action.strip():
+                add('ghostty', key.strip(), 'all', action.strip(), str(p))
+    info('Ghostty: explicit bindings in the shared config only; built-ins, imports and macOS overrides are not evaluated')
 
 
 FIREFOX_COMMON = (
@@ -384,7 +396,7 @@ def main():
     parser.add_argument('--quiet', action='store_true', help='hide informational notes; keep warnings and errors')
     args = parser.parse_args()
     QUIET = args.quiet
-    apps = ((mac_wm() if MAC else 'i3'),'alacritty','firefox','nvim','tmux') if args.app=='all' else (args.app,)
+    apps = ((mac_wm() if MAC else 'i3'),'alacritty','ghostty','firefox','nvim','tmux') if args.app=='all' else (args.app,)
     failures = 0
     for app in apps:
         try:

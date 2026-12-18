@@ -85,6 +85,8 @@ Mac の Gyazo は `Cmd+Shift+P`、全画面は `Cmd+Esc`、リサイズは `Cmd+
 
 | Key | Action | Linux / macOS |
 | --- | --- | --- |
+| `Mod+Enter` | Alacritty を開く | 両 OS |
+| `Mod+Alt+Enter` | Ghostty を開く | 両 OS |
 | `Mod+Space` | アプリ起動 | Rofi / choose-gui |
 | `Alt+Space` | キーバインド検索 | Rofi / choose-gui |
 | `Mod+Shift+Space` | クリップボード履歴 | Greenclip / Maccy |
@@ -129,10 +131,54 @@ Mac の UI は `bin/bin/choose-menu`、Maccy の設定は `maccy/apply.sh` で�
 | Key                             | Action                   |
 | ------------------------------- | ------------------------ |
 | `Ctrl+Shift+c/v`                | コピー / ペースト        |
-| `Ctrl+Shift+=` / `Ctrl+Shift+-` | フォント拡大 / 縮小      |
-| `Ctrl+Shift+0`                  | フォントサイズをリセット |
+| `Ctrl+=` / `Ctrl+-` | フォント拡大 / 縮小      |
+| `Ctrl+0`                  | フォントサイズをリセット |
 | `Shift+Esc`                     | Vi モード切り替え        |
 | `Ctrl+Shift+f/b`                | 前方 / 後方検索          |
+
+### Ghostty（Alacritty と併用）
+
+Ghostty は Arch の公式パッケージ / Homebrew cask で導入し、`ghostty/.config/ghostty/config.ghostty` を両 OS で共有する（1.4.x での利用を想定）。Tokyo Night、JetBrainsMono Nerd Font Mono 14pt、透過85%、余白12、左Option=Altを Alacritty に合わせる。既存の Alacritty 設定・起動キーは変更しない。
+
+両 OS で `git pull --ff-only` → `make plan-update` → `make install` → `make relink`。macOS の Applications に既存の Ghostty があれば Brewfile は再インストールしない。初回起動で同名の設定が生成されて Stow が競合を報告した場合は、内容を確認して別名にバックアップしてから再実行する。macOS の `~/Library/Application Support/com.mitchellh.ghostty/` や旧 `~/.config/ghostty/config` に設定が残っている場合も確認する（後から読み込まれる設定が優先される）。透過の変更は完全終了・再起動が必要。
+
+`i3-msg reload` / `aerospace reload-config` 後、Super/Cmd+Alt/Option+Enter で Ghostty を開く。既存の tmux セッションに `tmux attach -t ide` で再接続できる。既に tmux が起動中なら Prefix R で設定を再読み込みする。
+
+| Key | Action |
+| --- | --- |
+| `Ctrl+Shift+c/v` | コピー / 貼り付け |
+| `Ctrl+=/-/0` | フォント拡大 / 縮小 / リセット |
+| `Ctrl+Shift+f` | 検索を開く |
+| `Ctrl+Shift+b` | 検索の前の一致（検索中） |
+| `Ctrl+a Esc` | tmux の Vi コピーモード（Alacritty の Shift+Esc の代わり） |
+
+Ghostty は履歴をバイト単位で管理するため50 MBを設定（tmux の履歴50,000行は維持）。検索・Viモードの動作は Alacritty と完全には一致しない。明示キーバインドは `keybinds ghostty` で確認できる。
+
+### Yazi（画像プレビュー）
+
+Yazi は Arch と Mac の両方に導入する。Tokyo Night 配色、プレビュー50%（親:一覧:プレビュー = 1:3:4）、最大1920×1080のプレビューを設定する。外部テーマ・プラグインは不要。既存の ranger はそのまま残す。通常の JPG / PNG / WebP は Yazi 自身で表示し、追加形式には ImageMagick を利用できる。
+
+`yazi ~/Pictures` で開き、h/j/k/l で移動、Space で選択、q で終了。プレビューはファイルにカーソルを合わせるだけ。既定の操作は F1 / ~ で確認できる。
+
+#### Mac の Ghostty から自宅 Linux の画像を確認する
+
+Arch の `ghostty` は `xterm-ghostty` terminfo も導入する。直接 SSH で接続して端末タイプのエラーが出る場合は、Linux 側で `infocmp xterm-ghostty` を確認する。未導入の他の接続先では [公式の terminfo 手順](https://ghostty.org/docs/help/terminfo) を利用する。既存の SSH / ide.sh は変更しない。
+
+1. Mac の Ghostty を開く。tmux への自動接続を尋ねられたら n を選ぶ。
+2. `ssh linux` で接続（Linux 側でも既存 tmux への接続を尋ねられたら n）。
+3. `ya env` で画像アダプターを確認（期待値: `Drivers.matches: Kgp`）。`yazi` を起動し画像にカーソルを合わせる。
+4. SSH を抜けて、Mac の Ghostty から新しいテスト用 tmux サーバーで検証する。既存の ide セッションは終了しない。
+
+```sh
+tmux -L yazi-test -f ~/.tmux.conf new-session
+ssh linux
+ya env
+yazi
+```
+
+必要に応じて Linux 側でも新しい tmux サーバーを同じ手順で個別に検証する。新規サーバーで成功したら Mac 側・Linux 側の既存 tmux は Prefix R で再読み込みし、Ghostty から再接続、新しいペインで試す。うまくいかない場合は作業終了後に該当する tmux サーバーを再起動する（実行中の全セッションが終了するため注意）。
+
+[公式 Yazi 画像プレビュー手順](https://yazi-rs.github.io/docs/image-preview/) に従い、tmux の可視ペインに対する制御シーケンスの passthrough と、大きな画像用の入力バッファ上限100MiB、端末判定用の環境変数更新を有効にする。信頼できるプログラム・接続先で利用すること。Alacritty は Kitty 画像プロトコルを実装していないため、同じ設定でも Mac 上の Alacritty では実画像の表示はできない。GUI の表示と SSH 経由の実画像は実機確認が必要。
 
 ### tmux
 
