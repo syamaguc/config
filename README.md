@@ -204,18 +204,37 @@ yazi
 
 ### IDE セッション（自宅 Linux・会社 Mac 共通）
 
+**旧サービスからの移行は Linux 側の config 更新前に一度だけ行う。** Notebook を保存し、実行中の処理を終えてから以下を実行する。停止するとカーネルのメモリ上の状態は失われる。autotiling と他のユーザーサービスは維持する。
+
+```bash
+cd ~/config
+systemctl --user disable --now jupyterlab.service keiba-science.service
+# このリポジトリを指す旧 Stow リンクだけを外す
+for unit in jupyterlab.service keiba-science.service; do
+  link="$HOME/.config/systemd/user/$unit"
+  if [[ -L "$link" && "$link" -ef "$PWD/systemd/.config/systemd/user/$unit" ]]; then
+    unlink "$link"
+  fi
+done
+systemctl --user daemon-reload
+```
+
+keiba-analysis と keiba-science も `make run` 対応版に更新する。
+
 Linux → Mac の順に両方で `cd ~/config && git pull --ff-only && make relink` を実行。新しい Ghostty で既存 tmux への接続を聞かれたら `n` を選び、`ide` を実行する。Mac は SSH エイリアス `linux` を使って Linux 上の同じ tmux に直接接続する。Linux は util-linux の flock を使用する。
 
 | Ctrl+a の次 | Window | 起動内容・操作 |
 | --- | --- | --- |
-| 1 | Jupyter | 左にユーザーサービスのログ、右に `~/keiba/analysis` |
-| 2 | Blog | keiba-science。必要なときだけ左で `make preview` |
+| 1 | Jupyter | 左で `make run`、右は分析用シェル |
+| 2 | Blog | keiba-science。左で `make run`、右は執筆用シェル |
 | 3 | Linux | ホームディレクトリ（初回選択） |
 | 5 | Windows | Linux 側で `windows` の HostName 設定があれば SSH、なければシェル |
 | 6 | Wallpaper | 左上で `make run`、右上で `make comfy-run`、下は作業用 |
-| 7 | Manga | 左上で `make api`、右上で `make web`、下は作業用 |
+| 7 | Manga | 通常は左上で `make run`。開発時は代わりに左上で `make api`、右上で `make web` |
 | 8 | Config | Linux の `~/config` |
 | 9 | Work | 汎用シェル |
+
+プロジェクトは必要なときに手動起動する。終了は Ctrl+C（JupyterLab は終了を確認）。ComfyUI は Wallpaper の右上で起動し、Manga からも共用する。Manga の通常版と開発用 API は同じ 7861 番を使うので同時起動しない。
 
 4 番は予約。Mac ローカルの作業は別タブで `ide mac` を実行する。Mac 側の既存の `ide` / `keiba` は自動終了しない。旧トンネルが残っている場合は作業を保存して該当の転送だけ終了する。デタッチだけでは旧トンネルは止まらない。
 
