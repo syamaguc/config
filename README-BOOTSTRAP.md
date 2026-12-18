@@ -110,11 +110,22 @@ Arch Linux と macOS 以外は構築・変更コマンドの対象外。XDG_CONF
 
 ## GitHub Actions
 
-`push main` / PR / workflow_dispatch / 毎週月曜09:00 JST。ジョブ:
+既存の `Bootstrap Test` ワークフローで、変更内容を判定して Quick CI と Full CI を切り替える。ジョブの条件によってスキップするため、ワークフロー全体は省略せず既存のチェック名を維持する。
 
-1. Ubuntu: actionlint、オフライン Make contract tests。
-2. Arch Linux: `archlinux:base-devel` のクリーン Docker コンテナ、一般ユーザー。
-3. macOS ARM64: `macos-26` ネイティブ hosted runner。
+| Event / 変更内容 | Quick CI | Full CI |
+| --- | --- | --- |
+| PR / main push: Markdown のみ | 判定のみ | — |
+| PR: アプリ設定・個人用スクリプト・単体テスト | 実行 | — |
+| PR: 構築・依存関係・CI の重要な変更 | 実行 | 実行 |
+| main push: コード変更 | 実行 | — |
+| 毎週月曜09:00 JST / workflow_dispatch | 実行 | 実行 |
+
+重要な変更: `Makefile`、`pkg/`、`mise/`、`scripts/`（`scripts/tests/` を除く）、`.github/`、`fcitx5/manage.py`、Stow ignore ファイル、`.gitmodules`。PR はブランチの差分全体を判定し、削除・リネームも対象とする。比較不能時は PR で両方、main push で Quick を実行する。
+
+PR のマージ時に Full CI が二重実行されないよう、main push では Quick CI のみ実行する。重要な変更を main に直接 push したときは、必要に応じて Actions → Bootstrap Test → Run workflow から全検査を明示実行する。Quick CI と変更判定を必須チェックにする場合は、GitHub のブランチ保護設定を別途確認する。
+
+- Quick CI: Ubuntu で actionlint、CI 判定のテスト、Bash 構文チェック、既存のオフライン Make contract / AUR retry / WM switch テスト。
+- Full CI: Quick CI 成功後に、Arch Linux Desktop・ThinkPad のクリーン Docker コンテナ（`archlinux:base-devel`、一般ユーザー）と macOS ARM64（`macos-26` hosted runner）で全体検証。
 macOS Intel は当面 CI 対象外（ARM64 に集中）。
 
 Mac は GitHub の既存 VM イメージを使うので OS パッケージが完全に未導入の環境ではない。dotfiles・mise・テスト用 HOME を新規作成する。brew/cask は一時 runner の実 HOME に導入する。Intel の再検証が必要になったら macOS matrix に Intel runner を追加する。実機の OS 27.2 と完全に同じ環境ではない。

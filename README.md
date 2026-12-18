@@ -175,6 +175,6 @@ Wallpaper では Linux の `~/ghq/github.com/syamaguc/wallpaper-lab`、次に `~
 
 ## CI
 
-[GitHub Actions](https://github.com/syamaguc/config/actions) で Arch Linux (x86_64) / macOS (ARM64) の初期構築・更新・Neovim の実行ファイル・provider・設定構文を検査。プラグインの実動作診断は `make test-nvim` で任意実行。Intel Mac は現在 CI 対象外。GUI・音声・実機固有の機能は手動確認する。
+[GitHub Actions](https://github.com/syamaguc/config/actions) は変更内容で Quick CI / Full CI を選択する。PR・main push は軽量検査（Markdown のみなら判定のみ）、構築関連の PR・毎週月曜09:00 JST・手動実行は Arch Linux (x86_64) / macOS (ARM64) の初期構築・更新を含む全検査。main へのマージ後はフル検査を重複実行しない。プラグインの実動作診断は `make test-nvim` で任意実行。Intel Mac は現在 CI 対象外。GUI・音声・実機固有の機能は手動確認する。
 
 詳細: [Bootstrap / Update / CI](README-BOOTSTRAP.md)
