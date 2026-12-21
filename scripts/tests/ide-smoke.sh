@@ -32,6 +32,10 @@ find "$HOME/ghq" -name .git -type d -printf '%h\n'
 SH
 cat > "$HOME/bin/fzf" <<'SH'
 #!/bin/sh
+case "$*" in
+  *--color=bg:#1a1b26,gutter:#1a1b26,bg+:#292e42*) ;;
+  *) exit 4 ;;
+esac
 case "$FZF_DEFAULT_OPTS" in
   *--height*|*--color=light*) exit 2 ;;
   *hl:#7aa2f7*) ;;

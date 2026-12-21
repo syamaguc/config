@@ -147,7 +147,9 @@ def main():
     if theme.is_file():
         env.pop("FZF_DEFAULT_OPTS_FILE", None)
         env["FZF_DEFAULT_OPTS"] = theme.read_text(encoding="utf-8")
-    result = sp.run(["fzf", "--no-multi", "--reverse", "--prompt=Project > "],
+    # Explicit popup colors override the shell palette's terminal-default (-1) background.
+    result = sp.run(["fzf", "--no-multi", "--reverse", "--prompt=Project > ",
+                     "--color=bg:#1a1b26,gutter:#1a1b26,bg+:#292e42,fg:#c0caf5,fg+:#c0caf5"],
                     env=env, input="\n".join(options), text=True, stdout=sp.PIPE)
     if result.returncode in (1, 130):
         return
