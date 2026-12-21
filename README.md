@@ -186,7 +186,7 @@ Mac の UI は `bin/bin/choose-menu`、Maccy の設定は `maccy/apply.sh` で�
 
 ### Ghostty（Alacritty と併用）
 
-Ghostty は Arch の公式パッケージ / Homebrew cask で導入し、`ghostty/.config/ghostty/config.ghostty` を両 OS で共有する（1.4.x での利用を想定）。Tokyo Night、JetBrainsMono Nerd Font Mono 14pt、透過85%、余白12、左Option=Altを Alacritty に合わせる。既存の Alacritty 設定・起動キーは変更しない。
+Ghostty は Arch の公式パッケージ / Homebrew cask で導入し、`ghostty/.config/ghostty/config.ghostty` を両 OS で共有する（1.4.x での利用を想定）。Tokyo Night、JetBrainsMono Nerd Font Mono、透過85%、余白12、左Option=Altを Alacritty に合わせる。文字サイズは 4K 向けに Ghostty で 18pt、Alacritty で 14pt。既存の Alacritty 設定・起動キーは変更しない。
 
 両 OS で `git pull --ff-only` → `make plan-update` → `make install` → `make relink`。macOS の Applications に既存の Ghostty があれば Brewfile は再インストールしない。初回起動で同名の設定が生成されて Stow が競合を報告した場合は、内容を確認して別名にバックアップしてから再実行する。macOS の `~/Library/Application Support/com.mitchellh.ghostty/` や旧 `~/.config/ghostty/config` に設定が残っている場合も確認する（後から読み込まれる設定が優先される）。透過の変更は完全終了・再起動が必要。
 

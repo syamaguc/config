@@ -44,6 +44,8 @@ class PolicyTests(unittest.TestCase):
             (["AGENTS.md", "codex/.codex/AGENTS.md"], []),
             (["README.md", "bin/bin/ide.sh"], ["ide"]),
             (["bin/bin/gci", "bin/bin/codex-usage"], ["gci", "usage"]),
+            (["ghostty/.config/ghostty/config.ghostty"], ["terminal"]),
+            (["alacritty/.config/alacritty/color.toml", "yazi/.config/yazi/theme.toml"], ["terminal"]),
             (["bin/bin/wm-switch"], ["wm"]),
             (["tmux/.tmux.conf", "scripts/tests/ide-smoke.sh"], ["ide"]),
             (["scripts/tests/stow-smoke.sh"], ["stow"]),

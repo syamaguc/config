@@ -73,6 +73,9 @@ jobs:
       - name: Test Codex usage API and forecasts (offline)
         if: contains(fromJSON(needs.changes.outputs.suites), 'all') || contains(fromJSON(needs.changes.outputs.suites), 'usage')
         run: python3 scripts/tests/codex-usage-test.py
+      - name: Test Ghostty and Yazi settings against Alacritty
+        if: contains(fromJSON(needs.changes.outputs.suites), 'all') || contains(fromJSON(needs.changes.outputs.suites), 'terminal')
+        run: python3 scripts/tests/ghostty-config-test.py
       - name: Test isolated Stow links
         if: contains(fromJSON(needs.changes.outputs.suites), 'stow') || (contains(fromJSON(needs.changes.outputs.suites), 'all') && needs.changes.outputs.full != 'true')
         run: |
