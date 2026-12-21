@@ -140,8 +140,15 @@ def main():
         return
     options = {os.path.relpath(p, HOME): p for p in projects()}
     options[WINDOWS] = None
+    # SSH-created tmux servers may never have inherited interactive Zsh options.
+    # Only share the palette: the popup already provides height and borders.
+    env = os.environ.copy()
+    theme = Path(env.get("ZDOTDIR") or HOME / ".config/zsh") / "fzf-theme"
+    if theme.is_file():
+        env.pop("FZF_DEFAULT_OPTS_FILE", None)
+        env["FZF_DEFAULT_OPTS"] = theme.read_text(encoding="utf-8")
     result = sp.run(["fzf", "--no-multi", "--reverse", "--prompt=Project > "],
-                    input="\n".join(options), text=True, stdout=sp.PIPE)
+                    env=env, input="\n".join(options), text=True, stdout=sp.PIPE)
     if result.returncode in (1, 130):
         return
     result.check_returncode()

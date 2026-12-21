@@ -1,10 +1,7 @@
 export FZF_DEFAULT_OPTS="
   --height=45% --layout=reverse --border=rounded --info=inline
   --prompt='❯ ' --pointer='❯' --marker='✓'
-  --color=bg:-1,bg+:#292e42,fg:#c0caf5,fg+:#c0caf5,gutter:-1,preview-bg:-1
-  --color=hl:#7aa2f7,hl+:#bb9af7,border:#414868
-  --color=prompt:#7aa2f7,pointer:#7aa2f7,marker:#9ece6a
-  --color=info:#565f89,spinner:#7dcfff,header:#bb9af7
+  $(<"$ZDOTDIR/fzf-theme")
 "
 if (( $+commands[rg] )); then
     export FZF_DEFAULT_COMMAND='rg --files --hidden --follow --glob "!.git/**"'

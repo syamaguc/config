@@ -17,7 +17,7 @@ TEST_HOME="$TMP/home"
 CONF="$TEST_HOME/.config/zsh"
 mkdir -p "$CONF" "$TEST_HOME/bin" "$TEST_HOME/project one/subdir" "$TEST_HOME/project two/subdir" "$TEST_HOME/outside"
 cp "$ROOT/zsh/.zshenv" "$TEST_HOME/.zshenv"
-cp "$SRC/.zshenv" "$SRC/.zprofile" "$SRC/.zshrc" "$SRC/"*.zsh "$CONF/"
+cp "$SRC/fzf-theme" "$SRC/.zshenv" "$SRC/.zprofile" "$SRC/.zshrc" "$SRC/"*.zsh "$CONF/"
 cp -R "$SRC/os" "$CONF/"
 if [[ -d "$SRC/.zsh_functions" ]]; then cp -R "$SRC/.zsh_functions" "$CONF/"; fi
 for f in "$TEST_HOME/.zshenv" "$CONF/.zshenv" "$CONF/.zprofile" "$CONF/.zshrc" "$CONF/"*.zsh "$CONF/os/"*.zsh; do
@@ -109,6 +109,7 @@ checks = r"""
 [[ $(bindkey -M viins '^T') == *fzf-file-widget ]] || exit 43
 [[ $(bindkey -M viins '\ec') == *fzf-cd-widget ]] || exit 44
 
+[[ $FZF_DEFAULT_OPTS == *'hl:#7aa2f7'* ]] || exit 45
 print -r -- '[PASS] PTY and fzf keybindings'
 """
 
