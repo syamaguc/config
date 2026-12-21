@@ -51,6 +51,30 @@ current() { tmux display-message -p -t ide: '#W #{window_panes}'; }
 scan() { python3 "$root/bin/bin/ide-ports.py" scan; }
 [[ $(bash "$ide" --prepare) == ide ]]
 [[ $(current) == 'Work 1' ]]
+# Launch the real IDE client in a C locale, as can happen over SSH.
+export IDE_TEST="$ide"
+tmux send-keys -t ide: 'echo 日本語' Enter
+for mode in local remote; do
+  export IDE_MODE="$mode"
+  # shellcheck disable=SC2016
+  {
+    for _ in {1..60}; do
+      [[ $(tmux list-clients -t ide -F '#{client_utf8}') == 1 ]] && break
+      sleep .1
+    done
+    tmux list-clients -t ide -F '#{client_utf8}' > "$tmp/utf8"
+    sleep .2
+    tmux detach-client -s ide
+  } | LC_ALL=C LANG=C TERM=xterm-256color timeout 12 script -qec '
+    stty cols 120 rows 40
+    if [ "$IDE_MODE" = remote ]; then
+      exec bash "$IDE_TEST" --remote
+    fi
+    exec bash "$IDE_TEST"
+  ' "$tmp/display" >/dev/null
+  grep -qx 1 "$tmp/utf8"
+  grep -aFq '日本語' "$tmp/display"
+done
 # Exercise the actual picker binding on the runner's tmux without desktop plugins.
 sed -n '/^bind f if-shell/,/^bind Space /p' "$root/tmux/.tmux.conf" > "$tmp/bind.conf"
 grep -q 'display-popup -B ' "$tmp/bind.conf"
