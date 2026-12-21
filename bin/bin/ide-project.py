@@ -126,7 +126,12 @@ def open_window(session, path):
 
 def main():
     action = sys.argv[1]
-    session = os.environ["IDE_SESSION"] if action == "pick" else sys.argv[2]
+    if action == "pick":
+        # Popup environment values are not expanded as formats by older tmux.
+        sessions = tmux("list-sessions", "-F", "#{session_name} #{@ide-shared}").splitlines()
+        session = next((name for name in ("ide", "ide-shared") if name + " 1" in sessions), "")
+    else:
+        session = sys.argv[2]
     if session not in ("ide", "ide-shared") or tmux(
             "show-options", "-qv", "-t", session + ":", "@ide-shared") != "1":
         raise ValueError("共有 ide セッションで実行してください")

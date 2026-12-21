@@ -6,9 +6,15 @@ unset TMUX TMUX_PANE
 root=$(cd "$(dirname "$0")/../.." && pwd)
 tmp=$(mktemp -d /tmp/ide-test.XXXXXXXX)
 export TMUX_TMPDIR="$tmp" HOME="$tmp/home" XDG_CACHE_HOME="$tmp/cache" SHELL=/bin/bash
-trap 'tmux kill-server 2>/dev/null || true; rm -rf "$tmp"' EXIT
+cleanup() {
+  tmux kill-server 2>/dev/null || true
+  # Login shells can still be flushing history when the server exits.
+  sleep .3
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
 mkdir -p "$HOME/bin" "$HOME/ghq"
-export PATH="$HOME/bin:$PATH" IDE_SESSION=ide
+export PATH="$HOME/bin:$PATH" HISTFILE=/dev/null
 for name in org/app other/app "org/my site" org/wall config keiba/analysis; do
   path="$HOME/ghq/$name"
   [[ $name != config && $name != keiba/analysis ]] || path="$HOME/$name"
@@ -23,7 +29,7 @@ find "$HOME/ghq" -name .git -type d -printf '%h\n'
 SH
 cat > "$HOME/bin/fzf" <<'SH'
 #!/bin/sh
-grep -Fx "$CHOICE"
+grep -Fx "${CHOICE:-ghq/org/app}"
 SH
 chmod +x "$HOME/bin/"*
 printf 'set -g base-index 1\nset -g renumber-windows on\n' > "$HOME/.tmux.conf"
@@ -37,8 +43,21 @@ scan() { python3 "$root/bin/bin/ide-ports.py" scan; }
 sed -n '/^bind f if-shell/,/^bind Space /p' "$root/tmux/.tmux.conf" > "$tmp/bind.conf"
 tmux source-file "$tmp/bind.conf"
 tmux list-keys -T prefix f | grep 'ide-project.py'
-pick ghq/org/app
-[[ $(current) == 'app 3' ]]
+# Drive the prefix binding inside a real client, with deterministic picker input.
+cp "$root/bin/bin/ide-project.py" "$HOME/bin/"
+{
+  sleep .5
+  printf '\002f'
+  for _ in {1..40}; do
+    [[ $(current) == 'app 3' ]] && break
+    sleep .1
+  done
+  tmux detach-client -s ide
+} | TERM=xterm-256color timeout 12 script -qec 'stty cols 120 rows 40; tmux attach -t ide' "$tmp/client" >/dev/null
+if [[ $(current) != 'app 3' ]]; then
+  tail -c 1400 "$tmp/client"
+  exit 1
+fi
 before=$(tmux display-message -p -t ide: '#{window_id}')
 pick ghq/other/app
 [[ $(current) == 'other/app 3' ]]
@@ -88,3 +107,45 @@ tmux set-option -u -t ide: @ide-shared
 [[ $(bash "$ide" --prepare) == ide-shared ]]
 tmux has-session -t ide
 echo 'PASS: dynamic projects, repository names, listener lifecycle and migration'
+
+# Exercise the Mac connection manager locally without dialing a real host.
+cat > "$HOME/bin/ssh" <<'PY'
+#!/usr/bin/env python3
+import sys
+import time
+from pathlib import Path
+args = sys.argv[1:]
+socket = Path(args[args.index("-S") + 1])
+home = Path.home()
+if "-M" in args:
+    socket.touch()
+    for _ in range(100):
+        if (home / "cancelled").exists():
+            sys.exit(0)
+        time.sleep(.1)
+    sys.exit(1)
+elif "-O" in args:
+    op = args[args.index("-O") + 1]
+    spec = args[args.index("-L") + 1]
+    with (home / "actions").open("a") as f:
+        print(op, spec, file=f)
+    if op == "cancel":
+        (home / "cancelled").touch()
+    if ":8888:" in spec:
+        sys.exit(1)
+else:
+    assert "-T" in args and "watch" in args[-1]
+    print('{"8888":4,"4321":4}', flush=True)
+    time.sleep(.2)
+    print('{"4321":4}', flush=True)
+    time.sleep(.2)
+    print('{}', flush=True)
+    time.sleep(.5)
+PY
+chmod +x "$HOME/bin/ssh"
+python3 "$root/bin/bin/ide-ports.py" connect
+diff -u - "$HOME/actions" <<'EXPECTED'
+forward 127.0.0.1:8888:127.0.0.1:8888
+forward 127.0.0.1:4321:127.0.0.1:4321
+cancel 127.0.0.1:4321:127.0.0.1:4321
+EXPECTED
