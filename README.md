@@ -218,6 +218,7 @@ yazi
 
 | Key                               | Action                                  |
 | --------------------------------- | --------------------------------------- |
+| `Prefix f`                        | 共有 ide でプロジェクトを検索・再開     |
 | `Prefix Space`                    | セッション・ウィンドウ一覧              |
 | `Prefix c`                        | 新規ウィンドウ                          |
 | `Prefix n`                        | 次のウィンドウ（標準）                  |
@@ -257,24 +258,28 @@ keiba-analysis と keiba-science も `make run` 対応版に更新する。
 
 Linux → Mac の順に両方で `cd ~/config && git pull --ff-only && make relink` を実行。新しい Ghostty で既存 tmux への接続を聞かれたら `n` を選び、`ide` を実行する。Mac は SSH エイリアス `linux` を使って Linux 上の同じ tmux に直接接続する。Linux は util-linux の flock を使用する。
 
-| Ctrl+a の次 | Window | 起動内容・操作 |
-| --- | --- | --- |
-| 1 | Jupyter | 左で `make run`、右は分析用シェル |
-| 2 | Blog | keiba-science。左で `make run`、右は執筆用シェル |
-| 3 | Linux | ホームディレクトリ（初回選択） |
-| 5 | Windows | Linux 側で `windows` の HostName 設定があれば SSH、なければシェル |
-| 6 | Wallpaper | 左上で `make run`、右上で `make comfy-run`、下は作業用 |
-| 7 | Manga | 通常は左上で `make run`。開発時は代わりに左上で `make api`、右上で `make web` |
-| 8 | Config | Linux の `~/config` |
-| 9 | Work | 汎用シェル |
+#### プロジェクトの開き方
 
-プロジェクトは必要なときに手動起動する。終了は Ctrl+C（JupyterLab は終了を確認）。ComfyUI は Wallpaper の右上で起動し、Manga からも共用する。Manga の通常版と開発用 API は同じ 7861 番を使うので同時起動しない。
+1. `ide` で接続する。新規セッションは Work だけで始まる。既存セッションではペインやプロセスを維持し、旧プロジェクト名を初回だけ更新する。既存の tmux は Linux で `Ctrl+a R` を押して設定を再読込する。
+2. `Ctrl+a f` で ghq 管理下の全所有者のリポジトリと `~/config`、`~/keiba/analysis`、`~/wallpaper-lab` を検索する。Windows もここから選べる。新しいリポジトリは Linux で `ghq get owner/repo` を実行すると次の検索に現れる。
+3. Enter で開く。既に開いたパスならそのウィンドウへ戻る。`Ctrl+a Space` にリポジトリ名を表示し、同名なら親ディレクトリ名を付ける。番号は開いた順に割り当てる。`Ctrl+a 数字` も引き続き使える。
+4. 左は作業用、右上で `make run`、右下で必要なら `codex` を実行する。Makefile に `comfy-run:` があると、その専用ペインも追加する。シェル以外のアプリは自動起動しない。
+5. `Ctrl+a d` で離席し、別の端末から `ide` で再開する。同時接続時は画面選択と入力も共有する。Mac 単独の作業は別タブで `ide mac`。Linux の既存の `ide` が他用途なら `ide-shared` を使う。
 
-4 番は予約。Mac ローカルの作業は別タブで `ide mac` を実行する。Mac 側の既存の `ide` / `keiba` は自動終了しない。旧トンネルが残っている場合は作業を保存して該当の転送だけ終了する。デタッチだけでは旧トンネルは止まらない。
+リポジトリのルートに任意の `.ide.toml` を置くと新規ウィンドウの構成を変更できる。先頭は shell、合計 1〜5 ペイン。shell と codex 以外は make のターゲット名をラベルにする。コマンドは実行しない。既存のペイン構成を変更する場合は作業を保存してからそのウィンドウだけ閉じ、再度選択する。
 
-Mac では 127.0.0.1 の 8888（Jupyter）、4200（Blog）、7860 / 8188（Wallpaper / ComfyUI）、7861 / 5174（Manga API / Web）を同じポートへ転送する。どれかが使用中なら接続を中止する。`lsof -nP -iTCP -sTCP:LISTEN` で確認する。転送はサービスを起動しない。Windows 用の SSH 設定と鍵は Linux 側で用意する。
+```toml
+[layout]
+panes = ["shell", "run", "comfy-run", "codex"]
+```
 
-`Ctrl+a d` で離席し、もう一方の端末で `ide` を実行する。Mac の転送は切断時に終了する。Linux の再起動やセッション終了まではペインとプロセスを維持する。同時接続時は画面選択と入力も共有する。既存の Linux の `ide` が他用途なら `ide-shared` を使う。再接続時に閉じたペインやウィンドウを再作成しない。
+#### Mac のポート転送
+
+Linux → Mac の順で更新し、古い転送を終了してから Mac で `ide` に再接続する。専用の SSH コントロールソケットで接続中だけ約 3 秒ごとに Linux の待受を検出する。SSH で多重化とローカル転送が許可されていることが前提。常駐サービスは不要。
+
+- **make と表示されたペイン**の子プロセスの TCP 待受（1024 以上、ループバックまたは全アドレス）を Mac の `127.0.0.1` の同じポートへ転送する。例えば 4321 なら http://127.0.0.1:4321/ を開く。停止後は次の検出で解除する。サーバーは Linux のループバックにバインドすることを推奨する。
+- 通常シェルや Codex ペイン、切り離されたデーモン、コンテナ側だけで待ち受けるサービスは対象外。起動用ペインでは対象プロセスの補助ポートも転送される。
+- Mac で競合するポートは上書きせず再試行する。状態は Mac の `~/.cache/ide/ports.log`（XDG_CACHE_HOME 設定時はその配下）、検出結果は Linux の `python3 ~/bin/ide-ports.py scan` で確認する。
 
 ## CI
 

@@ -11,9 +11,4 @@ if [[ -n ${TMUX:-} ]]; then
   exit 1
 fi
 
-# Each forward lives exactly as long as this client, even with ControlPersist.
-args=(-S none -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3)
-for port in 8888 4200 7860 8188 7861 5174; do
-  args+=(-L "127.0.0.1:$port:127.0.0.1:$port")
-done
-exec ssh "${args[@]}" -t linux 'bash "$HOME/bin/ide.sh" --remote'
+exec python3 "$dir/ide-ports.py" connect
