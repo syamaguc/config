@@ -90,13 +90,14 @@ def reconcile(active, wanted, control):
 
 
 def connect():
-    # The interactive connection owns the control socket and all local forwards.
+    # Keep the interactive client separate: the long-lived monitor must never hold it open.
     with tempfile.TemporaryDirectory(prefix="ide-", dir="/tmp") as tmp:
         socket = tmp + "/master"
         ssh = ["ssh", "-S", socket]
         master = sp.Popen([*ssh, "-M", "-o", "ControlPersist=no",
                            "-o", "ServerAliveInterval=30", "-o", "ServerAliveCountMax=3",
-                           "-t", "linux", 'bash "$HOME/bin/ide.sh" --remote'])
+                           "-N", "linux"])
+        session = None
         active = {}
         client = [*ssh, "-o", "ControlMaster=no", "-o", "BatchMode=yes",
                   "-o", "ProxyCommand=false"]
@@ -123,7 +124,7 @@ def connect():
                 try:
                     with selectors.DefaultSelector() as selector:
                         selector.register(remote.stdout, selectors.EVENT_READ)
-                        while master.poll() is None:
+                        while session.poll() is None:
                             if not selector.select(timeout=10):
                                 raise TimeoutError
                             line = remote.stdout.readline()
@@ -136,21 +137,25 @@ def connect():
                     remote.terminate()
 
         try:
-            while master.poll() is None:
-                if Path(socket).exists():
-                    try:
-                        monitor()
-                    except (OSError, EOFError, ValueError, sp.SubprocessError):
-                        status("転送の検出に失敗。Linux の ide-ports.py と SSH 設定を確認してください。")
-                        try:
-                            reconcile(active, {}, control)
-                        except (OSError, sp.SubprocessError):
-                            pass
+            while not Path(socket).exists():
+                if master.poll() is not None:
+                    return master.returncode or 1
+                time.sleep(.1)
+            session = sp.Popen([*client, "-t", "linux", 'bash "$HOME/bin/ide.sh" --remote'])
+            while session.poll() is None:
                 try:
-                    master.wait(timeout=2)
+                    monitor()
+                except (OSError, EOFError, ValueError, sp.SubprocessError):
+                    status("転送の検出に失敗。Linux の ide-ports.py と SSH 設定を確認してください。")
+                    try:
+                        reconcile(active, {}, control)
+                    except (OSError, sp.SubprocessError):
+                        pass
+                try:
+                    session.wait(timeout=2)
                 except sp.TimeoutExpired:
                     pass
-            return master.returncode
+            return session.returncode
         finally:
             if master.poll() is None:
                 master.terminate()
@@ -159,6 +164,9 @@ def connect():
                 except sp.TimeoutExpired:
                     master.kill()
                     master.wait()
+            if session is not None and session.poll() is None:
+                session.terminate()
+                session.wait()
             status("SSH 接続終了")
 
 

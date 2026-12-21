@@ -118,7 +118,11 @@ args = sys.argv[1:]
 socket = Path(args[args.index("-S") + 1])
 home = Path.home()
 if "-M" in args:
+    assert "-N" in args
     socket.touch()
+    time.sleep(20)
+elif "-t" in args:
+    assert "--remote" in args[-1]
     for _ in range(100):
         if (home / "cancelled").exists():
             sys.exit(0)
