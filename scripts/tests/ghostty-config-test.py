@@ -36,12 +36,13 @@ assert float(single['background-opacity']) == old['window']['opacity']
 assert int(single['window-padding-x']) == old['window']['padding']['x']
 assert int(single['window-padding-y']) == old['window']['padding']['y']
 assert single['font-family'] == old['font']['normal']['family']
-assert float(single['font-size']) == old['font']['size']
+# The shared Ghostty profile uses a larger size for 4K displays.
+assert float(single['font-size']) == 18, "Expected Ghostty's 18pt 4K setting"
 assert single['copy-on-select'] == 'false'
 assert bindings['ctrl+shift+c'] == 'copy_to_clipboard'
 assert bindings['ctrl+shift+v'] == 'paste_from_clipboard'
 assert not any(k in bindings for k in ('ctrl+a', 'ctrl+h', 'ctrl+j', 'ctrl+k', 'ctrl+l', 'ctrl+r'))
-print('[PASS] Ghostty preserves the Alacritty palette, geometry, font and tmux/shell keys')
+print('[PASS] Ghostty preserves the Alacritty palette, geometry, font family and tmux/shell keys')
 
 # Yazi settings are deliberately small, so upstream handlers and keymaps stay intact.
 yazi = ROOT / 'yazi/.config/yazi'
