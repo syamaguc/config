@@ -1,4 +1,5 @@
 """Choose CI tiers without skipping the workflow/required check itself."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -46,15 +47,50 @@ def classify(event, paths):
     return quick, full
 
 
+# Known independent paths can select individual Quick steps. Keep the
+# existing full Quick suite for shared inputs and anything not mapped here.
+QUICK_PATHS = {
+    "gci": {"bin/bin/gci", "scripts/tests/gci-test.py"},
+    "usage": {"bin/bin/codex-usage", "scripts/tests/codex-usage-test.py"},
+    "ide": {"bin/bin/ide.sh", "bin/bin/ide-project.py", "bin/bin/ide-ports.py",
+            "tmux/.tmux.conf", "zsh/.config/zsh/fzf-theme", "scripts/tests/ide-smoke.sh"},
+    "wm": {"bin/bin/wm-switch", "aerospace/.config/aerospace/aerospace.toml",
+           "scripts/tests/wm-switch-test.py"},
+    "stow": {"scripts/tests/stow-smoke.sh"},
+    "bootstrap": {"scripts/tests/bootstrap-contract.py"},
+    "aur": {"scripts/tests/aur-retry-test.sh"},
+    "policy": {"scripts/tests/ci-policy-test.py"},
+}
+
+
+def quick_suites(event, paths):
+    quick, full = classify(event, paths)
+    if not quick:
+        return []
+    if full or paths is None:
+        return ["all"]
+    selected = set()
+    for path in paths:
+        if path.lower().endswith(".md"):
+            continue
+        matches = {key for key, inputs in QUICK_PATHS.items() if path in inputs}
+        if not matches:
+            return ["all"]
+        selected.update(matches)
+    return sorted(selected)
+
+
 def main():
     event = os.environ["CI_EVENT"]
     paths = None
     if event in {"pull_request", "push"}:
         paths = changed_paths(event, os.getenv("CI_BASE"), os.getenv("CI_HEAD"))
     quick, full = classify(event, paths)
+    suites = json.dumps(quick_suites(event, paths))
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
+        output.write(f"suites={suites}\n")
         output.write(f"quick={str(quick).lower()}\nfull={str(full).lower()}\n")
-    print(f"CI tiers: quick={quick}, full={full}; "
+    print(f"CI tiers: quick={quick}, full={full}, suites={suites}; "
           f"changed paths={len(paths) if paths is not None else 'unknown/not needed'}")
 
 

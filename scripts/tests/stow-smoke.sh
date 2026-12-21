@@ -94,3 +94,25 @@ bash "$ROOT/scripts/stow.sh" \
 [[ $(cat "$legacy_home/.config/example/local-data") == 'user data' ]]
 
 echo '[PASS] Legacy Stow migration'
+
+# Codex shares only its instructions. Runtime data must stay in the real HOME.
+codex_home="$tmp/codex home"
+mkdir -p "$codex_home/.codex"
+printf 'local\n' > "$codex_home/.codex/config.toml"
+for action in link relink unlink; do
+  bash "$ROOT/scripts/stow.sh" "$ROOT" "$codex_home" "$action" codex
+  [[ ! -L "$codex_home/.codex" && $(cat "$codex_home/.codex/config.toml") == local ]]
+  guide="$codex_home/.codex/AGENTS.md"
+  if [[ $action == unlink ]]; then
+    [[ ! -e $guide && ! -L $guide ]]
+  else
+    [[ -L $guide && $guide -ef "$ROOT/codex/.codex/AGENTS.md" ]]
+  fi
+done
+printf 'private\n' > "$guide"
+if bash "$ROOT/scripts/stow.sh" "$ROOT" "$codex_home" link codex; then
+  echo 'Existing Codex instructions unexpectedly replaced' >&2
+  exit 1
+fi
+[[ $(cat "$guide") == private ]]
+echo '[PASS] Shared Codex instructions and private settings'

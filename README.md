@@ -44,6 +44,20 @@ make update
 - ThinkPad はホスト名で自動判定（明示指定は `PROFILE=thinkpad`）。i3 / Polybar の表示も `ThinkPad-E14-Gen3` ならコンパクト設定（36px）、その他は通常設定（60px）を選択する。`bash ~/.config/polybar/launch.sh --profile` で確認できる。余白は `i3/.config/i3/gaps/` で管理する。設定反映は `make relink` 後に `i3-msg reload`。
 - 既存設定は事前にバックアップ。競合確認は `make plan-update`。GUI 権限は別途対応。Mac では初回 `make install-alacritty` を `make bootstrap` の前に実行する（詳細は [構築手順](README-BOOTSTRAP.md)）。
 
+## Codex 共通の作業方針
+
+Arch Linux と macOS は [codex/.codex/AGENTS.md](codex/.codex/AGENTS.md) を共用する。既存環境は各端末でリポジトリを更新し、ルートから次を実行する。
+
+```sh
+make plan-update STOW_PACKAGES=codex
+make relink STOW_PACKAGES=codex
+ls -l ~/.codex/AGENTS.md
+```
+
+標準の Codex ホームを想定。リンク対象は指示書だけで、認証情報、履歴、config.toml は各端末に残る。既存の実ファイルと競合したら内容を比較してから手元で退避・統合する。以後は git pull で内容が更新される。新規セッションで読み込みを確認する。CODEX_HOME を変更している場合や AGENTS.override.md がある場合は読み込み元も確認する。
+
+プロジェクト固有の手順は各リポジトリの AGENTS.md に置く。ここで定めた CI 方針は Codex が設計する際の指針で、実行条件は各リポジトリのワークフローで制御する。
+
 ## Git のコミット文を作る（gci）
 
 Arch Linux と macOS の初回設定。共有 tmux で使う場合は Linux 側で実行する。

@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      suites: ${{ steps.policy.outputs.suites }}
       quick: ${{ steps.policy.outputs.quick }}
       full: ${{ steps.policy.outputs.full }}
     steps:
@@ -47,8 +48,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Validate GitHub Actions syntax
+        if: contains(fromJSON(needs.changes.outputs.suites), 'all')
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 -color
       - name: Test CI change classification
+        if: contains(fromJSON(needs.changes.outputs.suites), 'all') || contains(fromJSON(needs.changes.outputs.suites), 'policy')
         run: python3 scripts/tests/ci-policy-test.py
       - name: Validate tracked Bash scripts
         shell: bash
@@ -59,18 +62,29 @@ jobs:
             fi
           done
       - name: Test bootstrap control flow (mocked package managers)
+        if: contains(fromJSON(needs.changes.outputs.suites), 'all') || contains(fromJSON(needs.changes.outputs.suites), 'bootstrap')
         run: python3 scripts/tests/bootstrap-contract.py
       - name: Test AUR transport retry (offline)
+        if: contains(fromJSON(needs.changes.outputs.suites), 'all') || contains(fromJSON(needs.changes.outputs.suites), 'aur')
         run: bash scripts/tests/aur-retry-test.sh
       - name: Test gci with Git and a fake Codex CLI
+        if: contains(fromJSON(needs.changes.outputs.suites), 'all') || contains(fromJSON(needs.changes.outputs.suites), 'gci')
         run: python3 scripts/tests/gci-test.py
       - name: Test Codex usage API and forecasts (offline)
+        if: contains(fromJSON(needs.changes.outputs.suites), 'all') || contains(fromJSON(needs.changes.outputs.suites), 'usage')
         run: python3 scripts/tests/codex-usage-test.py
+      - name: Test isolated Stow links
+        if: contains(fromJSON(needs.changes.outputs.suites), 'stow') || (contains(fromJSON(needs.changes.outputs.suites), 'all') && needs.changes.outputs.full != 'true')
+        run: |
+          command -v stow || (sudo apt-get update && sudo apt-get install -y stow)
+          bash scripts/tests/stow-smoke.sh
       - name: Test shared IDE session
+        if: contains(fromJSON(needs.changes.outputs.suites), 'all') || contains(fromJSON(needs.changes.outputs.suites), 'ide')
         run: |
           command -v tmux || (sudo apt-get update && sudo apt-get install -y tmux)
           bash scripts/tests/ide-smoke.sh
       - name: Test macOS WM switch (offline)
+        if: contains(fromJSON(needs.changes.outputs.suites), 'all') || contains(fromJSON(needs.changes.outputs.suites), 'wm')
         run: python3 scripts/tests/wm-switch-test.py
 
   archlinux:

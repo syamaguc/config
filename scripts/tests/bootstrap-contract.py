@@ -98,7 +98,7 @@ INSTALL''')
             'mise run common', 'mise reshim', 'zsh ', 'check arch')
     assert mise.is_file()
     assert ' ghostty ' in lines[0] and ' yazi ' in lines[0] and ' fd ' in lines[0]
-    assert any(' --stow ' in x and ' ghostty ' in x and ' yazi ' in x for x in lines)
+    assert any(' --stow ' in x and ' ghostty ' in x and ' yazi ' in x and ' codex ' in x for x in lines)
     assert not any('gyazo' in x or 'google-chrome' in x for x in lines)
     print('[PASS] Arch bootstrap: actual Make recipes are sequential with -j8')
     fcitx_profile = home / '.config/fcitx5/profile'
@@ -147,7 +147,7 @@ INSTALL''')
     assert 'bundle install' in lines[0] and '--no-upgrade' in lines[0] and 'yabai skhd sketchybar' in '\n'.join(lines)
     assert 'brew "yazi"' in (repo / 'pkg/Brewfile').read_text()
     assert 'i3 polybar' not in '\n'.join(lines)
-    assert any(' --stow ' in x and ' ghostty ' in x and ' yazi ' in x for x in lines)
+    assert any(' --stow ' in x and ' ghostty ' in x and ' yazi ' in x and ' codex ' in x for x in lines)
     assert fcitx_profile.read_text() == 'local setting\n'
     run('apply-fcitx5', os_name='Darwin', distro='unknown', fail=True)
     run('status-fcitx5', os_name='Darwin', distro='unknown', fail=True)
