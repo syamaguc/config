@@ -1,5 +1,5 @@
 # EDIT HERE: Stow groups and profiles
-COMMON = git zsh nvim
+COMMON = git zsh nvim codex
 ADDITIONAL = lazygit tmux alacritty ghostty ranger yazi mise bin
 ARCH_LINUX = x i3 polybar picom rofi conky libskk dunst greenclip systemd
 MAC_OS = yabai skhd sketchybar karabiner aerospace

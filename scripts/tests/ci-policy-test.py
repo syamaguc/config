@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ci"))
-from changes import changed_paths, classify  # noqa: E402
+from changes import changed_paths, classify, quick_suites  # noqa: E402
 
 
 class PolicyTests(unittest.TestCase):
@@ -39,6 +39,23 @@ class PolicyTests(unittest.TestCase):
             with self.subTest(event=event, paths=paths):
                 self.assertEqual(classify(event, paths), expected)
 
+    def test_quick_suites(self):
+        for paths, expected in [
+            (["AGENTS.md", "codex/.codex/AGENTS.md"], []),
+            (["README.md", "bin/bin/ide.sh"], ["ide"]),
+            (["bin/bin/gci", "bin/bin/codex-usage"], ["gci", "usage"]),
+            (["bin/bin/wm-switch"], ["wm"]),
+            (["tmux/.tmux.conf", "scripts/tests/ide-smoke.sh"], ["ide"]),
+            (["scripts/tests/stow-smoke.sh"], ["stow"]),
+            (["bin/bin/gci", "unknown.py"], ["all"]),
+            (["bin/bin/ide.sh", "Makefile"], ["all"]),
+            (None, ["all"]),
+        ]:
+            with self.subTest(paths=paths):
+                self.assertEqual(quick_suites("pull_request", paths), expected)
+        self.assertEqual(quick_suites("workflow_dispatch", []), ["all"])
+        self.assertEqual(quick_suites("schedule", []), ["all"])
+
     def test_git_ranges_and_deletions(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -69,6 +86,7 @@ class PolicyTests(unittest.TestCase):
             pr = changed_paths("pull_request", main, head, cwd=root)
             self.assertEqual(set(pr), {"pkg/packages.txt", "packages.txt", "README.md"})
             self.assertEqual(classify("pull_request", pr), (True, True))
+            self.assertEqual(quick_suites("pull_request", pr), ["all"])
             self.assertEqual(set(changed_paths("push", base, main, cwd=root)), {"main-only.txt"})
             self.assertIsNone(changed_paths("pull_request", "missing", head, cwd=root))
 

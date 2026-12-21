@@ -124,7 +124,8 @@ Arch Linux と macOS 以外は構築・変更コマンドの対象外。XDG_CONF
 
 PR のマージ時に Full CI が二重実行されないよう、main push では Quick CI のみ実行する。重要な変更を main に直接 push したときは、必要に応じて Actions → Bootstrap Test → Run workflow から全検査を明示実行する。Quick CI と変更判定を必須チェックにする場合は、GitHub のブランチ保護設定を別途確認する。
 
-- Quick CI: Ubuntu で actionlint、CI 判定のテスト、Bash 構文チェック、既存のオフライン Make contract / AUR retry / WM switch テスト。
+- Quick CI は Bash 構文を検査する。変更が `scripts/ci/changes.py` の QUICK_PATHS に登録された範囲に収まれば、該当するテストの和集合を実行する。例として IDE と gci の修正では両方をテストし、actionlint や WM テストは省く。未登録の変更が混ざる場合は従来の Quick 全体を実行する。Full CI では Stow を実環境側で検証する。
+- `codex/.codex/AGENTS.md` など Markdown のみの変更は判定ジョブだけを残す。判定ロジックの確認は `python3 scripts/tests/ci-policy-test.py`。
 - Full CI: Quick CI 成功後に、Arch Linux Desktop・ThinkPad のクリーン Docker コンテナ（`archlinux:base-devel`、一般ユーザー）と macOS ARM64（`macos-26` hosted runner）で全体検証。
 macOS Intel は当面 CI 対象外（ARM64 に集中）。
 
