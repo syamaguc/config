@@ -15,6 +15,9 @@ cleanup() {
 trap cleanup EXIT
 mkdir -p "$HOME/bin" "$HOME/ghq"
 export PATH="$HOME/bin:$PATH" HISTFILE=/dev/null
+export ZDOTDIR="$HOME/.config/zsh" FZF_DEFAULT_OPTS='--height=45% --color=light'
+mkdir -p "$ZDOTDIR"
+cp "$root/zsh/.config/zsh/fzf-theme" "$ZDOTDIR/"
 for name in org/app other/app "org/my site" org/wall config keiba/analysis; do
   path="$HOME/ghq/$name"
   [[ $name != config && $name != keiba/analysis ]] || path="$HOME/$name"
@@ -29,6 +32,11 @@ find "$HOME/ghq" -name .git -type d -printf '%h\n'
 SH
 cat > "$HOME/bin/fzf" <<'SH'
 #!/bin/sh
+case "$FZF_DEFAULT_OPTS" in
+  *--height*|*--color=light*) exit 2 ;;
+  *hl:#7aa2f7*) ;;
+  *) exit 3 ;;
+esac
 grep -Fx "${CHOICE:-ghq/org/app}"
 SH
 chmod +x "$HOME/bin/"*
