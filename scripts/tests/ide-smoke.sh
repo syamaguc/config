@@ -33,7 +33,7 @@ SH
 cat > "$HOME/bin/fzf" <<'SH'
 #!/bin/sh
 case "$*" in
-  *--color=bg:#1a1b26,gutter:#1a1b26,bg+:#292e42*) ;;
+  *--border=rounded*--color=bg:#1a1b26,gutter:#1a1b26,bg+:#292e42*border:#414868*) ;;
   *) exit 4 ;;
 esac
 case "$FZF_DEFAULT_OPTS" in
@@ -53,6 +53,7 @@ scan() { python3 "$root/bin/bin/ide-ports.py" scan; }
 [[ $(current) == 'Work 1' ]]
 # Exercise the actual picker binding on the runner's tmux without desktop plugins.
 sed -n '/^bind f if-shell/,/^bind Space /p' "$root/tmux/.tmux.conf" > "$tmp/bind.conf"
+grep -q 'display-popup -B ' "$tmp/bind.conf"
 tmux source-file "$tmp/bind.conf"
 tmux list-keys -T prefix f | grep 'ide-project.py'
 # Drive the prefix binding inside a real client, with deterministic picker input.
