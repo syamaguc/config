@@ -19,7 +19,7 @@ def tmux(*args):
 def projects():
     result = sp.run(["ghq", "list", "-p"], text=True, stdout=sp.PIPE, check=True)
     paths = [Path(line) for line in result.stdout.splitlines()]
-    paths.extend([HOME / "config", HOME / "keiba/analysis", HOME / "wallpaper-lab"])
+    paths.extend([HOME / "config", HOME / "wallpaper-lab"])
     return sorted({p.resolve() for p in paths if p.is_dir() and (p / ".git").exists()
                    and not any(c in str(p) for c in "\t\n\r")})
 
@@ -61,7 +61,7 @@ def migrate(session):
         return
     # Only map the old launcher's known names. Leave all processes and splits alone.
     root = HOME / "ghq/github.com/syamaguc"
-    old = {"Jupyter": [HOME / "keiba/analysis", root / "keiba-analysis"],
+    old = {"Jupyter": [root / "keiba-analysis"],
            "Blog": [root / "keiba-science", root / "keiba-blog"],
            "Wallpaper": [root / "wallpaper-lab", HOME / "wallpaper-lab"],
            "Manga": [root / "manga-lab"], "Config": [HOME / "config", root / "config"]}

@@ -18,12 +18,12 @@ export PATH="$HOME/bin:$PATH" HISTFILE=/dev/null
 export ZDOTDIR="$HOME/.config/zsh" FZF_DEFAULT_OPTS='--height=45% --color=light'
 mkdir -p "$ZDOTDIR"
 cp "$root/zsh/.config/zsh/fzf-theme" "$ZDOTDIR/"
-for name in org/app other/app "org/my site" org/wall config keiba/analysis; do
+for name in org/app other/app "org/my site" org/wall config github.com/syamaguc/keiba-analysis; do
   path="$HOME/ghq/$name"
-  [[ $name != config && $name != keiba/analysis ]] || path="$HOME/$name"
+  [[ $name != config ]] || path="$HOME/$name"
   git init -q "$path"
 done
-git -C "$HOME/keiba/analysis" remote add origin git@github.com:syamaguc/keiba-analysis.git
+git -C "$HOME/ghq/github.com/syamaguc/keiba-analysis" remote add origin git@github.com:syamaguc/keiba-analysis.git
 printf 'comfy-run:\n\texit 1\n' > "$HOME/ghq/org/wall/Makefile"
 printf '[layout]\npanes = ["shell", "preview"]\n' > "$HOME/ghq/org/my site/.ide.toml"
 cat > "$HOME/bin/ghq" <<'SH'
@@ -105,7 +105,8 @@ pick "ghq/org/my site"
 [[ $(current) == 'my site 2' ]]
 pick ghq/org/wall
 [[ $(current) == 'wall 4' ]]
-pick keiba/analysis
+pick ghq/github.com/syamaguc/keiba-analysis
+[[ $(tmux show-options -wqv -t ide: @ide-root) == "$HOME/ghq/github.com/syamaguc/keiba-analysis" ]]
 [[ $(current) == 'keiba-analysis 3' ]]
 [[ $(bash "$ide" --prepare) == ide ]]
 [[ $(current) == 'keiba-analysis 3' ]]
