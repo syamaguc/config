@@ -275,7 +275,7 @@ Linux → Mac の順に両方で `cd ~/config && git pull --ff-only && make reli
 #### プロジェクトの開き方
 
 1. `ide` で接続する。新規セッションは Work だけで始まる。既存セッションではペインやプロセスを維持し、旧プロジェクト名を初回だけ更新する。既存の tmux は Linux で `Ctrl+a R` を押して設定を再読込する。
-2. `Ctrl+a f` で ghq 管理下の全所有者のリポジトリと `~/config`、`~/keiba/analysis`、`~/wallpaper-lab` を検索する。Windows もここから選べる。新しいリポジトリは Linux で `ghq get owner/repo` を実行すると次の検索に現れる。
+2. `Ctrl+a f` で ghq 管理下の全所有者のリポジトリと `~/config`、`~/wallpaper-lab` を検索する。Windows もここから選べる。新しいリポジトリは Linux で `ghq get owner/repo` を実行すると次の検索に現れる。
 3. Enter で開く。既に開いたパスならそのウィンドウへ戻る。`Ctrl+a Space` にリポジトリ名を表示し、同名なら親ディレクトリ名を付ける。番号は開いた順に割り当てる。`Ctrl+a 数字` も引き続き使える。
 4. 左は作業用、右上で `make run`、右下で必要なら `codex` を実行する。Makefile に `comfy-run:` があると、その専用ペインも追加する。シェル以外のアプリは自動起動しない。
 5. `Ctrl+a d` で離席し、別の端末から `ide` で再開する。同時接続時は画面選択と入力も共有する。Mac 単独の作業は別タブで `ide mac`。Linux の既存の `ide` が他用途なら `ide-shared` を使う。
