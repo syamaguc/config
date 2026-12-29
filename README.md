@@ -300,3 +300,28 @@ Linux → Mac の順で更新し、古い転送を終了してから Mac で `id
 [GitHub Actions](https://github.com/syamaguc/config/actions) は変更内容で Quick CI / Full CI を選択する。PR・main push は軽量検査（Markdown のみなら判定のみ）、構築関連の PR・毎週月曜09:00 JST・手動実行は Arch Linux (x86_64) / macOS (ARM64) の初期構築・更新を含む全検査。main へのマージ後はフル検査を重複実行しない。プラグインの実動作診断は `make test-nvim` で任意実行。Intel Mac は現在 CI 対象外。GUI・音声・実機固有の機能は手動確認する。
 
 詳細: [Bootstrap / Update / CI](README-BOOTSTRAP.md)
+
+## 定期実行用の GitHub Deploy Key
+
+`make relink` で `~/bin/automation-key` を配置する。OpenSSH、Git、Python 3.9 以上を使用。リポジトリ名だけなら syamaguc 所有として扱い、他の所有者は owner/repo を指定する。
+
+```sh
+~/bin/automation-key create mtg-portfolio
+~/bin/automation-key register mtg-portfolio --write
+~/bin/automation-key test mtg-portfolio
+~/bin/automation-key list
+```
+
+- create はパスフレーズなしの Ed25519 鍵を `~/.ssh/automation/<owner>/<repo>/` に作る。既存の鍵は上書きしない。出力は公開鍵だけで、再表示は `automation-key show mtg-portfolio`。秘密鍵は共有・コミットしない。
+- register と revoke は GitHub CLI の管理権限が必要。register は既定で読み取り専用。自動 push が必要な場合だけ --write を付ける。ブラウザなら対象リポジトリの Settings → Deploy keys → Add deploy key に公開鍵を登録する。書き込みが必要なら Allow write access を選択。
+- test は HEAD の読み取りを検証する。初回のホスト鍵は [GitHub 公式の指紋](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints) と照合して known_hosts に登録しておく。
+- 実行例は `~/bin/automation-key run mtg-portfolio -- git ls-remote git@github.com:syamaguc/mtg-portfolio.git HEAD`。run は子プロセスの Git が使う SSH 鍵を指定し、個人の SSH 設定・エージェントを使用しない。標準の github.com SSH URL を使うこと。管理用 gh は実行時に不要。同一ユーザーのファイルアクセス自体は隔離されないため、信頼できるコードに限る。
+
+停止後は対象の公開鍵に一致する GitHub 側の登録を先に解除し、ローカルの鍵ペアを削除する。手動解除は Settings → Deploy keys から行う。delete 単独では GitHub 側の登録は残る。
+
+```sh
+~/bin/automation-key revoke mtg-portfolio --yes
+~/bin/automation-key delete mtg-portfolio --yes
+```
+
+オフラインテストは `python3 scripts/tests/automation-key-test.py`。一時ディレクトリに使い捨ての鍵を作り、Git と gh の通信を模擬する。

@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Repository-scoped GitHub deploy keys. Never modify personal SSH config."""
+import argparse
+import json
+import os
+import re
+import shlex
+import stat
+import subprocess
+import sys
+from pathlib import Path
+
+SSH = Path.home() / ".ssh"
+ROOT = SSH / "automation"
+
+
+def require(ok, message):
+    if not ok:
+        raise SystemExit(message)
+
+
+def repo_name(value):
+    name = value if "/" in value else "syamaguc/" + value
+    require(re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", name)
+            and name.split("/")[1] not in (".", ".."), "Expected [owner/]repo")
+    return name.lower()
+
+
+def directory(path, create=False):
+    if create:
+        path.mkdir(mode=0o700, exist_ok=True)
+    info = path.lstat()
+    require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid()
+            and not info.st_mode & 0o022, f"Unsafe SSH directory: {path}")
+
+
+def output(*cmd):
+    return subprocess.check_output(cmd, text=True, stdin=subprocess.DEVNULL).strip()
+
+
+def gh(endpoint, *args):
+    # Administrator credentials are only needed during registration / revocation.
+    raw = output("gh", "api", "--hostname", "github.com", endpoint, *args)
+    return json.loads(raw) if raw else None
+
+
+def remote_key(repo, public):
+    endpoint = f"repos/{repo}/keys"
+    # gh --paginate may output multiple JSON arrays. Emit one object per line.
+    lines = output("gh", "api", "--hostname", "github.com", endpoint + "?per_page=100",
+                   "--paginate", "--jq", ".[] | @json")
+    entries = [json.loads(line) for line in lines.splitlines()]
+    matches = [e for e in entries if e["key"].split()[:2] == public.split()[:2]]
+    require(len(matches) <= 1, "Ambiguous deploy key")
+    return matches[0] if matches else None
+
+
+def main():
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    sub.add_parser("list")
+    for action in ("create", "show", "register", "test", "run", "revoke", "delete"):
+        item = sub.add_parser(action)
+        item.add_argument("repo", type=repo_name)
+        if action == "register":
+            item.add_argument("--write", action="store_true")
+        if action in ("revoke", "delete"):
+            item.add_argument("--yes", action="store_true", required=True)
+        if action == "run":
+            item.add_argument("command", nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    if args.action == "list":
+        if ROOT.exists():
+            directory(SSH)
+            directory(ROOT)
+            for path in sorted(ROOT.glob("*/*/id_ed25519.pub")):
+                if not any(d.is_symlink() for d in (path, path.parent, path.parent.parent)):
+                    print(path.parent.relative_to(ROOT))
+        return
+
+    repo = args.repo
+    folder = ROOT / repo
+    key = folder / "id_ed25519"
+    pub = folder / "id_ed25519.pub"
+    title = "automation:" + repo
+    for path in (SSH, ROOT, folder.parent, folder):
+        directory(path, args.action == "create")
+    if args.action == "create":
+        require(not any(folder.iterdir()), f"Already exists: automation-key show {repo}")
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", title,
+                        "-f", str(key)], check=True, stdin=subprocess.DEVNULL)
+    for file in (key, pub):
+        info = file.lstat()
+        require(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid()
+                and info.st_nlink == 1 and not info.st_mode & (0o077 if file == key else 0o022),
+                f"Unsafe key file: {file}")
+    public = pub.read_text().strip()
+    derived = output("ssh-keygen", "-y", "-P", "", "-f", str(key))
+    require(public.split() == [*derived.split()[:2], title] and public.startswith("ssh-ed25519 "),
+            "Managed key pair / repository mismatch")
+
+    if args.action in ("create", "show"):
+        print(public)
+    elif args.action == "delete":
+        require(set(folder.iterdir()) == {key, pub}, "Unexpected files in key directory")
+        key.unlink()
+        pub.unlink()
+        folder.rmdir()
+        print(f"Local pair removed. Verify GitHub revocation: https://github.com/{repo}/settings/keys")
+    elif args.action in ("register", "revoke"):
+        entry = remote_key(repo, public)
+        endpoint = f"repos/{repo}/keys"
+        if args.action == "register":
+            if entry:
+                require(not args.write or not entry["read_only"], "Existing key is read-only")
+                print(f"Already registered: {repo}")
+                return
+            gh(endpoint, "--method", "POST", "-f", "title=" + title, "-f", "key=" + public,
+               "-F", "read_only=" + ("false" if args.write else "true"))
+            print(f"Registered: {repo}")
+        elif entry:
+            gh(f'{endpoint}/{int(entry["id"])}', "--method", "DELETE")
+            print(f"Revoked: {repo}")
+        else:
+            print(f"No matching remote key: {repo}")
+    else:
+        os.environ["GIT_SSH_COMMAND"] = shlex.join([
+            "ssh", "-F", "/dev/null", "-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes",
+            "-o", "IdentityAgent=none", "-o", "StrictHostKeyChecking=yes",
+            "-o", "ConnectTimeout=15", "-i", str(key)])
+        os.environ["GIT_SSH_VARIANT"] = "ssh"
+        os.environ["GIT_TERMINAL_PROMPT"] = "0"
+        for name in ("SSH_AUTH_SOCK", "GH_TOKEN", "GITHUB_TOKEN", "SSH_ASKPASS", "GIT_ASKPASS"):
+            os.environ.pop(name, None)
+        if args.action == "test":
+            cmd = ["git", "ls-remote", "--exit-code", f"git@github.com:{repo}.git", "HEAD"]
+        else:
+            cmd = args.command
+            if cmd[:1] == ["--"]:
+                cmd = cmd[1:]
+            require(cmd, "Expected a command after repo")
+        os.execvp(cmd[0], cmd)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, subprocess.CalledProcessError, ValueError) as error:
+        sys.exit(str(error))
