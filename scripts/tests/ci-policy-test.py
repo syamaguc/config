@@ -45,6 +45,8 @@ class PolicyTests(unittest.TestCase):
             (["bin/bin/automation-key", "README.md"], ["automation"]),
             (["scripts/tests/automation-key-test.py", "bin/bin/gci"], ["automation", "gci"]),
             (["README.md", "bin/bin/ide.sh"], ["ide"]),
+            (["bin/bin/github-usage"], ["github_usage"]),
+            (["scripts/tests/github-usage-test.py", "bin/bin/codex-usage"], ["github_usage", "usage"]),
             (["bin/bin/gci", "bin/bin/codex-usage"], ["gci", "usage"]),
             (["ghostty/.config/ghostty/config.ghostty"], ["terminal"]),
             (["alacritty/.config/alacritty/color.toml", "yazi/.config/yazi/theme.toml"], ["terminal"]),

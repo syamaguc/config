@@ -1,0 +1,351 @@
+#!/usr/bin/env python3
+"""GitHub 個人アカウントの月間利用量・月末予測を表示します（読み取り専用）。"""
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal as D
+
+UTC = timezone.utc
+JST = timezone(timedelta(hours=9))
+LINUX = D("0.006")
+PLANS = {"free": (12, 1, 120, 15), "pro": (18, 10, 180, 20)}
+STANDARD = {
+    "actionslinux",
+    "actionslinuxslim",
+    "actionslinuxarm",
+    "actionswindows",
+    "actionswindowsarm",
+    "actionsmacos",
+}
+
+
+def api(path, *args):
+    cmd = [
+        "gh",
+        "api",
+        "--hostname",
+        "github.com",
+        "--method",
+        "GET",
+        "-H",
+        "X-GitHub-Api-Version: 2026-03-10",
+        path,
+        *args,
+    ]
+    try:
+        proc = subprocess.run(cmd, text=True, capture_output=True, timeout=40, check=False)
+    except FileNotFoundError:
+        raise RuntimeError("GitHub CLI (gh) をインストールしてください") from None
+    if proc.returncode:
+        status = re.search(r"HTTP [0-9]{3}", proc.stderr)
+        reason = status.group() if status else "接続・認証エラー"
+        hint = "gh auth status を確認してください"
+        if "/billing/" in path:
+            hint = "個人アカウントの Plan 読み取り権限と Billing の利用可否を確認してください"
+        raise RuntimeError(f"{path.split('?')[0]} {reason}。{hint}")
+    return proc.stdout
+
+
+def normal(text):
+    return re.sub("[^a-z0-9]", "", text.lower())
+
+
+def number(value):
+    n = D(str(value))
+    if not n.is_finite():
+        raise ValueError("不正な数値")
+    return n
+
+
+def period(now):
+    start = now.astimezone(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    end = (start + timedelta(days=32)).replace(day=1)
+    elapsed = int((now - start).total_seconds())
+    scale = D((end - start).days * 86400) / elapsed if elapsed >= 86400 else None
+    return start, end, scale
+
+
+def fetch(now):
+    start, _, _ = period(now)
+    user = json.loads(api("user"))
+    login = user["login"]
+    path = f"users/{login}/settings/billing/usage?year={start.year}&month={start.month}"
+    items = json.loads(api(path), parse_float=D)["usageItems"]
+    if not isinstance(items, list):
+        raise TypeError("usageItems を取得できません")
+    private = {}
+    warnings = []
+    try:
+        names = api(
+            "user/repos?affiliation=owner&per_page=100",
+            "--paginate",
+            "--jq",
+            ".[] | [.full_name, .private] | @tsv",
+        )
+        for line in names.splitlines():
+            name, flag = line.split("\t")
+            if flag in ("true", "false"):
+                private[name.lower()] = flag == "true"
+    except (RuntimeError, ValueError, subprocess.TimeoutExpired):
+        warnings.append("公開設定を取得できないため、対象不明のランナーは別掲します。")
+    return login, (user.get("plan") or {}).get("name", "").lower(), items, private, warnings
+
+
+def summarize(login, items, private):
+    costs = defaultdict(D)
+    other = defaultdict(D)
+    minutes = defaultdict(D)
+    raw = defaultdict(D)
+    net = D(0)
+    public = D(0)
+    unknown = D(0)
+    sandbox = D(0)
+    for item in items:
+        product, sku, unit = (str(item[k]) for k in ("product", "sku", "unitType"))
+        p, s, u = map(normal, (product, sku, unit))
+        if "gitlfs" in s or p == "gitlargefilestorage":
+            p = "gitlfs"
+        qty = number(item["quantity"])
+        amount = number(item["grossAmount"])
+        net += number(item["netAmount"])
+        name = item.get("repositoryName") or ""
+        repo = (name if "/" in name else f"{login}/{name}").lower() if name else ""
+        if p in ("actions", "githubactions") and u in ("minute", "minutes", "min", "mins"):
+            if s in STANDARD and private.get(repo) is False:
+                public += qty
+            elif s in STANDARD and private.get(repo) is True:
+                costs[repo] += amount
+                minutes[repo] += qty
+            else:
+                unknown += amount
+                raw[product, sku, unit] += qty
+            continue
+        if (p == "sandbox" or "cloudsandbox" in p + s) and any(
+            x in s for x in ("cpu", "compute", "memory", "ram", "linux")
+        ):
+            sandbox += amount
+            continue
+        storage = "storage" in s
+        transfer = any(x in s for x in ("bandwidth", "transfer", "download"))
+        gb = u in ("gb", "gib", "gigabytes", "gibibytes")
+        hours = u in (
+            "gbh",
+            "gbhr",
+            "gbhrs",
+            "gbhour",
+            "gbhours",
+            "gibh",
+            "gibhr",
+            "gibhrs",
+            "gibhour",
+            "gibhours",
+            "gigabytehours",
+            "gibibytehours",
+        )
+        months = u in ("gbmonth", "gbmonths", "gibmonth", "gibmonths", "gbmo", "gibmo", "gigabytemonths")
+        if p in ("gitlfs", "lfs", "githublfs") and transfer and gb:
+            other["lfs_down"] += qty
+        elif p in ("packages", "githubpackages") and transfer and gb:
+            other["pkg_down"] += qty
+        elif (
+            storage
+            and (hours or months)
+            and p
+            in (
+                "gitlfs",
+                "githublfs",
+                "lfs",
+                "codespaces",
+                "githubcodespaces",
+                "packages",
+                "githubpackages",
+                "actions",
+                "githubactions",
+            )
+            and "cache" not in s
+            and "image" not in s
+        ):
+            key = "lfs" if "lfs" in p else "codespaces" if "codespaces" in p else "shared"
+            other[key + ("_hours" if hours else "_months")] += qty
+        elif "codespaces" in p and u in ("corehours", "corehour"):
+            other["cores"] += qty
+        elif (
+            "codespaces" in p
+            and u in ("hour", "hours", "hr", "hrs")
+            and (
+                match := re.search(r"(\d+)\s*[-_ ]?cores?", sku, re.IGNORECASE)
+                or re.fullmatch(r"codespacescomputed(\d+)", s)
+            )
+        ):
+            other["cores"] += qty * int(match[1])
+        else:
+            raw[product, sku, unit] += qty
+    return costs, minutes, sandbox, public, unknown, other, raw, net
+
+
+def quota(label, used, limit, unit):
+    if used is None:
+        return f"  {label}   記録なし" + (f"（枠 {limit} {unit}）" if limit else "")
+    msg = f"  {label}   {used:,.3f} {unit}"
+    if limit:
+        msg += f" / {limit} {unit}（{used / limit:.1%}）"
+        msg += f"  {'超過' if used > limit else '残り'} {abs(limit - used):,.3f} {unit}"
+    return msg
+
+
+def forecast(label, value, limit, uncertain):
+    msg = f"  {label}   ${value:.2f}"
+    if limit:
+        if value >= limit:
+            msg += f"   枠到達見込み（超過 ${value - limit:.2f}）"
+        elif uncertain:
+            msg += "   判定保留（対象不明あり）"
+        else:
+            msg += f"   枠内見込み（余裕 ${limit - value:.2f}）"
+    return msg
+
+
+def report(now, login, plan, items, private, warnings, local, top):
+    start, end, scale = period(now)
+    limit, transfer, cores, storage = PLANS.get(plan, (None,) * 4)
+    costs, minutes, sandbox, public, unknown, other, raw, net = summarize(login, items, private)
+    used = sum(costs.values(), sandbox)
+    selected = {(x if "/" in x else f"{login}/{x}").lower() for x in local}
+    missing = selected - costs.keys()
+    if missing:
+        raise ValueError("今月の対象実績なし: " + ", ".join(sorted(missing)))
+    print(
+        f"GitHub  {login}  {plan.title() if limit else 'プラン不明'}   {now.astimezone(JST):%Y/%m/%d %H:%M} JST"
+    )
+    print(f"集計 {start:%Y-%m} UTC   次回リセット {end.astimezone(JST):%Y/%m/%d %H:%M} JST")
+    print("\nActions・共有コンピュート（概算）")
+    if not limit:
+        print("  枠の判定保留。契約を確認し --plan free または --plan pro を指定してください。")
+    if unknown:
+        print(f"  集計外のランナー ${unknown:.2f}（公開設定不明・標準外 SKU）")
+    if not costs and not sandbox and not public and not unknown:
+        print("  当月の計算明細なし。反映待ちの可能性があるため判定保留。")
+    else:
+        print(quota("使用", used, limit, "USD"))
+        if limit:
+            left = max(D(0), limit - used)
+            print(
+                f"  標準 Linux 換算   残り約 {int(left / LINUX):,} 分"
+                + (" 以下（未分類あり）" if unknown else "")
+            )
+        if scale is None:
+            print("  月初24時間は予測を保留します。")
+        else:
+            print(forecast("月末予測", used * scale, limit, unknown))
+            if selected:
+                savings = sum(costs[x] for x in selected) * (scale - 1)
+                print(forecast("今から移行後", used * scale - savings, limit, unknown))
+                print(f"  今月の削減見込み ${savings:.2f}   {', '.join(sorted(selected))}")
+    if sandbox:
+        print(f"  うちクラウドサンドボックス ${sandbox:.2f}")
+    print(f"  対象外の公開リポジトリ（標準） {public:,.1f} 分")
+    print("\n移行候補  標準ランナーの消費額順（実行分数 / 今月 / 今後の削減見込み）")
+    for name in sorted(costs, key=lambda x: (-costs[x], x))[:top]:
+        saved = f"${costs[name] * (scale - 1):.2f}" if scale else "—"
+        print(f"  {name}   {minutes[name]:,.1f} 分   ${costs[name]:.2f}   {saved}")
+    if not costs:
+        print("  対象明細なし")
+    print("\n転送・開発環境")
+    print(quota("Git LFS ダウンロード", other.get("lfs_down"), 10, "GiB"))
+    print(quota("Packages 転送", other.get("pkg_down"), transfer, "GB"))
+    print(quota("Codespaces 計算", other.get("cores"), cores, "core-h"))
+    print("\n保存量（月内累積を月の総時間で換算。現在の占有量とは異なります）")
+    for key, label, cap, unit in [
+        ("lfs", "Git LFS", 10, "GiB月"),
+        ("shared", "Artifacts + Packages", None, "GB月"),
+        ("codespaces", "Codespaces", storage, "GB月"),
+    ]:
+        value = None
+        if key + "_hours" in other or key + "_months" in other:
+            value = other[key + "_hours"] / ((end - start).days * 24) + other[key + "_months"]
+        print(quota(label, value, cap, unit))
+    if raw:
+        print("\nその他・未分類（API の単位）")
+        for (product, sku, unit), qty in sorted(raw.items()):
+            print(f"  {product} / {sku}   {qty:,.4f} {unit}")
+    if items:
+        print(f"\n従量明細の割引後合計 ${net:.2f}（確定請求額ではありません）")
+    for warning in warnings:
+        print(warning)
+    print("予測は月初からの平均ペース。反映遅延・無料対象・割引で実際の残枠と異なる場合があります。")
+    print("https://github.com/settings/billing/usage")
+
+
+def diagnostics(login, repo):
+    unavailable = (RuntimeError, ValueError, TypeError, KeyError, OSError, subprocess.TimeoutExpired)
+    if repo:
+        name = repo if "/" in repo else f"{login}/{repo}"
+        if not re.fullmatch(r"[a-zA-Z0-9-]+/[a-zA-Z0-9._-]+", name) or name.split("/")[1] in (".", ".."):
+            raise ValueError("リポジトリ名は repo または owner/repo で指定してください")
+        root = f"repos/{name}/actions"
+        print(f"\n{name} の現在の保存量（参考）")
+        try:
+            cache = json.loads(api(root + "/cache/usage"))
+            print(f"  Cache   {cache['active_caches_size_in_bytes'] / 2**20:,.1f} MiB")
+        except unavailable:
+            print("  Cache   取得不可")
+        try:
+            sizes = api(
+                root + "/artifacts?per_page=100",
+                "--paginate",
+                "--jq",
+                ".artifacts[] | select(.expired == false) | .size_in_bytes",
+            )
+            print(f"  Artifacts   {sum(map(int, sizes.splitlines())) / 2**20:,.1f} MiB")
+        except unavailable:
+            print("  Artifacts   取得不可")
+    try:
+        core = json.loads(api("rate_limit"))["resources"]["core"]
+        reset = datetime.fromtimestamp(core["reset"], JST)
+        print(
+            f"\nREST API (core)   残り {core['remaining']:,} / {core['limit']:,} 回   更新 {reset:%m/%d %H:%M} JST"
+        )
+    except unavailable:
+        print("REST API (core)   取得不可")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--plan", choices=PLANS, help="個人プランを明示")
+    parser.add_argument(
+        "--local",
+        action="append",
+        default=[],
+        metavar="REPO",
+        help="指定リポジトリを今から全て移行した場合の試算（複数指定可）",
+    )
+    parser.add_argument("--repo", help="指定したリポジトリのキャッシュと成果物も確認")
+    parser.add_argument("--top", type=int, default=10, help="ランキング表示件数")
+    args = parser.parse_args()
+    if args.top < 1:
+        parser.error("--top must be positive")
+    now = datetime.now(UTC)
+    login, plan, items, private, warnings = fetch(now)
+    report(now, login, args.plan or plan, items, private, warnings, args.local, args.top)
+    diagnostics(login, args.repo)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (
+        RuntimeError,
+        OSError,
+        subprocess.TimeoutExpired,
+        KeyError,
+        TypeError,
+        ValueError,
+        AttributeError,
+        ArithmeticError,
+    ) as exc:
+        sys.exit(f"github-usage: {exc}")

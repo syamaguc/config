@@ -52,6 +52,7 @@ def classify(event, paths):
 QUICK_PATHS = {
     "automation": {"bin/bin/automation-key", "scripts/tests/automation-key-test.py"},
     "gci": {"bin/bin/gci", "scripts/tests/gci-test.py"},
+    "github_usage": {"bin/bin/github-usage", "scripts/tests/github-usage-test.py"},
     "usage": {"bin/bin/codex-usage", "scripts/tests/codex-usage-test.py"},
     "ide": {"bin/bin/ide.sh", "bin/bin/ide-project.py", "bin/bin/ide-ports.py",
             "tmux/.tmux.conf", "zsh/.config/zsh/fzf-theme", "scripts/tests/ide-smoke.sh"},
