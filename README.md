@@ -92,6 +92,23 @@ gci
 - 初回はリセット時刻と枠の長さから開始時刻を推定し、今期の平均消費率を残り時間に当てはめる。経過が短い間は判定保留。同じ枠で観測が 5 時間枠は 1 時間、週間枠は 24 時間以上たまると、直近最大 72 時間の使用率の増分を使う。100% 以上なら不足見込み。日別トークン数から使用率には換算しない。
 - コマンド実行時だけ `${XDG_CACHE_HOME:-~/.cache}/codex-usage/` に時刻と使用率を保存する。履歴は端末・アカウント別で、識別できない場合は保存しない。常駐処理は不要。
 
+## GitHub の利用量を確認する
+
+`make relink STOW_PACKAGES=bin` 後、Python 3 と GitHub CLI（`gh auth status` で github.com の認証を確認）で利用できる。対象はログイン中の個人アカウント。組織の請求は含まない。読み取り専用で、認証情報や明細を独自に保存しない。
+
+```sh
+github-usage
+github-usage --top 5 --plan pro
+github-usage --repo mtg-portfolio
+github-usage --local example-a --local example-b
+```
+
+- [個人の利用明細 API](https://docs.github.com/en/rest/billing/usage#get-billing-usage-report-for-a-user) が必要。fine-grained token ではアカウントの Plan 読み取り権限を使う。公開設定の判別には対象リポジトリのメタデータ、`--repo` には Actions 読み取りも必要。プランを検出できない場合は実際の契約に合わせて `--plan free` または `--plan pro` を指定する。
+- Actions は非公開の標準ランナーの割引前金額と対象のサンドボックス計算量を合算。[プランの月間枠](https://docs.github.com/en/billing/reference/product-usage-included)（Free $12、Pro $18）と比較し、残りを標準 Linux 換算（$0.006/分）で表示する。公開の標準ランナーは除外。公開設定不明や標準外のランナーを別掲する。無料対象のジョブや反映遅延により誤差が出る。
+- UTC 月初からの平均で月末を予測する。最初の24時間は予測を保留。`--local` は指定先の今後の標準ランナー利用をすべて止めた場合の試算。実行済み分は残り、CI を残す場合の削減幅は小さくなる。設定変更やジョブ移行は行わない。
+- Git LFS・Packages の転送、Codespaces の計算、保存量、その他の SKU と割引後合計、REST API の残り回数も表示。保存量は月内の GB 時間をその月の総時間で割った値または API の月単位の値。`--repo` は現在の Actions キャッシュと期限内の成果物を追加取得する。
+- 明細なしはゼロと断定せず、単位や種類が不明な項目は元の単位で表示。料金や上限の変更、割引、予算による停止条件は [GitHub Billing](https://github.com/settings/billing/usage) で確認する。
+
 ## Configuration
 
 | Path                   | Description             |

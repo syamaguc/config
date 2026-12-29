@@ -73,6 +73,9 @@ jobs:
       - name: Test gci with Git and a fake Codex CLI
         if: contains(fromJSON(needs.changes.outputs.suites), 'all') || contains(fromJSON(needs.changes.outputs.suites), 'gci')
         run: python3 scripts/tests/gci-test.py
+      - name: Test GitHub billing and forecasts (offline)
+        if: contains(fromJSON(needs.changes.outputs.suites), 'all') || contains(fromJSON(needs.changes.outputs.suites), 'github_usage')
+        run: python3 scripts/tests/github-usage-test.py
       - name: Test Codex usage API and forecasts (offline)
         if: contains(fromJSON(needs.changes.outputs.suites), 'all') || contains(fromJSON(needs.changes.outputs.suites), 'usage')
         run: python3 scripts/tests/codex-usage-test.py
