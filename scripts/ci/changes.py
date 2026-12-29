@@ -50,6 +50,7 @@ def classify(event, paths):
 # Known independent paths can select individual Quick steps. Keep the
 # existing full Quick suite for shared inputs and anything not mapped here.
 QUICK_PATHS = {
+    "automation": {"bin/bin/automation-key", "scripts/tests/automation-key-test.py"},
     "gci": {"bin/bin/gci", "scripts/tests/gci-test.py"},
     "usage": {"bin/bin/codex-usage", "scripts/tests/codex-usage-test.py"},
     "ide": {"bin/bin/ide.sh", "bin/bin/ide-project.py", "bin/bin/ide-ports.py",

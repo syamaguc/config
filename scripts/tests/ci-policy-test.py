@@ -42,6 +42,8 @@ class PolicyTests(unittest.TestCase):
     def test_quick_suites(self):
         for paths, expected in [
             (["AGENTS.md", "codex/.codex/AGENTS.md"], []),
+            (["bin/bin/automation-key", "README.md"], ["automation"]),
+            (["scripts/tests/automation-key-test.py", "bin/bin/gci"], ["automation", "gci"]),
             (["README.md", "bin/bin/ide.sh"], ["ide"]),
             (["bin/bin/gci", "bin/bin/codex-usage"], ["gci", "usage"]),
             (["ghostty/.config/ghostty/config.ghostty"], ["terminal"]),

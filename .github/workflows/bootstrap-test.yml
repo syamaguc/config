@@ -67,6 +67,9 @@ jobs:
       - name: Test AUR transport retry (offline)
         if: contains(fromJSON(needs.changes.outputs.suites), 'all') || contains(fromJSON(needs.changes.outputs.suites), 'aur')
         run: bash scripts/tests/aur-retry-test.sh
+      - name: Test repository deploy keys (offline)
+        if: contains(fromJSON(needs.changes.outputs.suites), 'all') || contains(fromJSON(needs.changes.outputs.suites), 'automation')
+        run: python3 scripts/tests/automation-key-test.py
       - name: Test gci with Git and a fake Codex CLI
         if: contains(fromJSON(needs.changes.outputs.suites), 'all') || contains(fromJSON(needs.changes.outputs.suites), 'gci')
         run: python3 scripts/tests/gci-test.py
